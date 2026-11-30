@@ -323,7 +323,11 @@
 				linkKey(openLinkField),
 				...editorExtensions({
 					placeholder: () => placeholder,
-					mentionSuggestion: mentionSuggestion(() => members, note ? findResources : undefined),
+					mentionSuggestion: mentionSuggestion(
+						() => members,
+						() => page.data.teams,
+						note ? findResources : undefined
+					),
 					checklists,
 					live,
 					extra

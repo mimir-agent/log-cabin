@@ -30,6 +30,8 @@ import {
 	type BodyInput
 } from './posts';
 import { reactionSummaries, toggleReaction } from './reactions';
+import { createTeam } from '../teams';
+import { createOrgAndAdmin } from '../setup';
 
 function world() {
 	const { DB, sqlite, queries } = fakeD1();
@@ -376,5 +378,82 @@ describe('search index', () => {
 		expect(search('quarterly')).toEqual([]);
 		await deletePost(env, member, await loadPost(env, member, id));
 		expect(search('yearly OR ship')).toEqual([]);
+	});
+});
+
+describe('mentioning a team', () => {
+	const doc = (...nodes: object[]) =>
+		parseBody(
+			JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: nodes }] })
+		) as BodyInput;
+	const teamNode = (id: string) => ({ type: 'teamMention', attrs: { id, label: 'Committee' } });
+	const personNode = (id: string) => ({ type: 'mention', attrs: { id, label: 'Vic' } });
+
+	async function committee() {
+		const w = await team();
+		await createOrgAndAdmin(w.env, { orgName: 'Acme', adminName: 'Zed', email: 'zed@example.com' });
+		const made = await createTeam(
+			w.env,
+			{ userId: w.admin.user.id, role: 'admin' },
+			{
+				name: 'Committee',
+				handle: 'committee',
+				emoji: '🏛️',
+				description: '',
+				open: false,
+				userIds: [w.admin.user.id, w.member.user.id, w.viewer.user.id]
+			}
+		);
+		if (!made.ok) throw new Error(made.message);
+		return { ...w, teamId: made.id };
+	}
+
+	const mentions = (jobs: JobMessage[]) =>
+		jobs.flatMap((j) =>
+			j.kind === 'mention' ? [{ to: j.mentionedUserId, team: j.teamId, by: j.authorId }] : []
+		);
+
+	it('tells every other member of the team once, naming the team', async () => {
+		const { env, jobs, member, admin, viewer, open, teamId } = await committee();
+		await createPost(env, member, open, { title: 'Hey', ...doc(teamNode(teamId)), poll: null });
+		expect(mentions(jobs)).toEqual(
+			expect.arrayContaining([
+				{ to: admin.user.id, team: teamId, by: member.user.id },
+				{ to: viewer.user.id, team: teamId, by: member.user.id }
+			])
+		);
+		expect(mentions(jobs)).toHaveLength(2);
+	});
+
+	it('tells someone named directly and through the team once, as a direct mention', async () => {
+		const { env, jobs, member, viewer, open, teamId } = await committee();
+		const both = doc(personNode(viewer.user.id), teamNode(teamId));
+		await createPost(env, member, open, { title: 'Hey', ...both, poll: null });
+		const forViewer = mentions(jobs).filter((m) => m.to === viewer.user.id);
+		expect(forViewer).toEqual([{ to: viewer.user.id, team: undefined, by: member.user.id }]);
+	});
+
+	it('tells no one again for a team already there, and the new members for one added', async () => {
+		const { env, jobs, member, open, teamId } = await committee();
+		const id = await createPost(env, member, open, {
+			title: 'Hey',
+			...doc({ type: 'text', text: 'Hi' }),
+			poll: null
+		});
+		const saved = await loadPost(env, member, id);
+		await updatePost(env, member, saved, { title: 'Hey', ...doc(teamNode(teamId)), poll: null });
+		expect(mentions(jobs)).toHaveLength(2);
+		const again = await loadPost(env, member, id);
+		await updatePost(env, member, again, {
+			title: 'Hey',
+			...doc({ type: 'text', text: 'Edited ' }, teamNode(teamId)),
+			poll: null
+		});
+		expect(mentions(jobs)).toHaveLength(2);
+	});
+
+	it('never puts a team id among the people a post mentions', async () => {
+		const { teamId } = await committee();
+		expect(doc(teamNode(teamId)).mentions).toEqual([]);
 	});
 });

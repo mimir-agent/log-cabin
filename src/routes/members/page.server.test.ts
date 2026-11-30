@@ -6,6 +6,7 @@ import { consumeJobs } from '#lib/server/jobs/index.js';
 import { inviteEmails } from '#lib/server/invites.js';
 import { listJoinRequests } from '#lib/server/join-requests.js';
 import { listMembers } from '#lib/server/members.js';
+import { createTeam } from '#lib/server/teams.js';
 import { updateOrg } from '#lib/server/org.js';
 import { createOrgAndAdmin } from '#lib/server/setup.js';
 import { fakeD1 } from '#lib/server/testing/fake-d1.js';
@@ -320,5 +321,50 @@ describe('join requests', () => {
 		const member: SignedIn = { ...ada, member: { ...ada.member, role: 'member' } };
 		expect(await load(event(member))).toMatchObject({ view: 'members', requests: [] });
 		await expect(post(member, 'approve', 'anyone')).rejects.toMatchObject({ status: 403 });
+	});
+});
+
+describe('narrowing the people list to a team', () => {
+	async function twoTeams() {
+		const { env, ada, signIn } = await orgAtDomain('direct');
+		const userId = async (email: string, name: string) => {
+			const result = await signIn(email, name);
+			if (result.kind !== 'signed-in') throw new Error(`expected ${email} to sign in`);
+			return result.userId;
+		};
+		const rita = await userId('rita@acme.test', 'Rita');
+		const sam = await userId('sam@acme.test', 'Sam');
+		const admin = { userId: ada.user.id, role: 'admin' } as const;
+		const team = (name: string, handle: string, userIds: string[]) =>
+			createTeam(env, admin, { name, handle, emoji: null, description: '', open: false, userIds });
+		await team('Committee', 'committee', [rita, sam]);
+		await team('Design', 'design', [sam]);
+		const names = async (path: string) => {
+			const url = new URL(`${origin}${path}`);
+			const data = (await load({ locals: ada, url } as unknown as Parameters<typeof load>[0])) as {
+				members: { name: string }[];
+			};
+			return data.members.map((m) => m.name).sort();
+		};
+		return { names };
+	}
+
+	it('lists only that team’s people, leaving out those in other teams or none', async () => {
+		const { names } = await twoTeams();
+
+		expect(await names('/members?team=design')).toEqual(['Sam']);
+		expect(await names('/members?team=committee')).toEqual(['Rita', 'Sam']);
+	});
+
+	it('applies the search inside the team', async () => {
+		const { names } = await twoTeams();
+
+		expect(await names('/members?team=committee&q=ri')).toEqual(['Rita']);
+	});
+
+	it('shows everyone for a handle no team has', async () => {
+		const { names } = await twoTeams();
+
+		expect(await names('/members?team=nobody')).toEqual(['Ada', 'Rita', 'Sam']);
 	});
 });

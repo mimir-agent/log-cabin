@@ -35,7 +35,10 @@ function readOnlyEditor() {
 		editable: false,
 		extensions: editorExtensions({
 			placeholder: () => 'Write',
-			mentionSuggestion: mentionSuggestion(() => []),
+			mentionSuggestion: mentionSuggestion(
+				() => [],
+				() => []
+			),
 			checklists: false,
 			live: liveExtensions(live, {
 				onselect: (passage) => selected.push(passage),

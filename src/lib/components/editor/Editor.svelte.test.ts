@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import Editor from './Editor.svelte';
 import type { DocNode } from '../../editor/doc';
 
-vi.mock('$app/state', () => ({ page: { data: { timeZone: 'UTC' } } }));
+vi.mock('$app/state', () => ({ page: { data: { timeZone: 'UTC', teams: [] } } }));
 
 const props = { name: 'body', placeholder: 'Write something', members: [] };
 const paragraph = (...content: object[]) => ({ type: 'paragraph', content });

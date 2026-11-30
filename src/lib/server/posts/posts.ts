@@ -6,7 +6,15 @@ import { emit } from '../events';
 import { publish } from '../realtime/publish';
 import { deleteWithNotifications } from '../notifications/notify';
 import type { SignedIn } from '../auth/session';
-import { DocError, docMentions, docText, isEmptyDoc, sanitizeDoc } from '../../editor/doc';
+import { mentionRecipients } from '../teams';
+import {
+	DocError,
+	docMentions,
+	docTeamMentions,
+	docText,
+	isEmptyDoc,
+	sanitizeDoc
+} from '../../editor/doc';
 import { maxPostTags, textTags } from '../../editor/inline';
 import { posts as strings } from '../../strings/posts';
 import { getObjectUrl } from '../storage';
@@ -53,9 +61,10 @@ export async function emitMentions(
 	project: { id: string; private: boolean },
 	mentioned: string[],
 	subject: { type: 'post' | 'comment'; id: string },
-	authorId: string
+	authorId: string,
+	teamIds: string[] = []
 ) {
-	const ids = mentioned.filter((id) => id !== authorId);
+	const { ids, viaTeam } = await mentionRecipients(env, mentioned, teamIds, authorId);
 	if (ids.length === 0) return;
 	const { members, projectMembers } = schema;
 	const people = await db(env)
@@ -78,6 +87,7 @@ export async function emitMentions(
 			subjectType: subject.type,
 			subjectId: subject.id,
 			mentionedUserId: person.userId,
+			teamId: viaTeam.get(person.userId),
 			authorId
 		});
 	}
@@ -122,7 +132,8 @@ export async function createPost(
 	);
 	for (const noteId of referenced) await publishNoteTimeline(env, noteId);
 	await emit(env, { kind: 'post.created', postId: id, projectId, authorId: who.user.id });
-	await emitMentions(env, project, mentions, { type: 'post', id }, who.user.id);
+	const teams = docTeamMentions(JSON.parse(fields.body));
+	await emitMentions(env, project, mentions, { type: 'post', id }, who.user.id, teams);
 	await publish(env, `project:${projectId}`, { type: 'post.created', postId: id });
 	return id;
 }
@@ -163,7 +174,9 @@ export async function updatePost(env: Env, who: SignedIn, post: LoadedPost, inpu
 	for (const noteId of referenced) await publishNoteTimeline(env, noteId);
 	const before = new Set(docMentions(JSON.parse(post.body)));
 	const added = mentions.filter((id) => !before.has(id));
-	await emitMentions(env, post.project, added, { type: 'post', id: post.id }, who.user.id);
+	const teamsBefore = new Set(docTeamMentions(JSON.parse(post.body)));
+	const addedTeams = docTeamMentions(JSON.parse(fields.body)).filter((id) => !teamsBefore.has(id));
+	await emitMentions(env, post.project, added, ref, who.user.id, addedTeams);
 	await emit(env, {
 		kind: 'post.updated',
 		postId: post.id,

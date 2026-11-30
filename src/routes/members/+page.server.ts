@@ -30,6 +30,10 @@ export const load: PageServerLoad = async (event) => {
 	const query = event.url.searchParams.get('q')?.trim() ?? '';
 	const isAdmin = member.role === 'admin';
 	const members = await listMembers(env, { query, includeDeactivated: isAdmin });
+	const teams = await listTeams(env);
+	// ?team=<handle> narrows the list to that team; a handle no team has shows everyone.
+	const team = teams.find((t) => t.handle === event.url.searchParams.get('team')) ?? null;
+	const inTeam = new Set(team?.people.map((p) => p.userId));
 	// Only admins answer join requests, so only they see the Requests view.
 	const requests = isAdmin ? await listJoinRequests(env) : [];
 	const requested = event.url.searchParams.get('view');
@@ -43,7 +47,8 @@ export const load: PageServerLoad = async (event) => {
 				: isAdmin && requested === 'requests'
 					? ('requests' as const)
 					: ('members' as const),
-		teams: await listTeams(env),
+		teams,
+		teamHandle: team?.handle ?? '',
 		guestsInTeams: (await getOrg(env)).guestsInTeams,
 		// Only admins pick people for a team.
 		roster: isAdmin
@@ -54,12 +59,15 @@ export const load: PageServerLoad = async (event) => {
 					avatarUrl: m.avatarKey ? getObjectUrl(m.avatarKey) : null
 				}))
 			: [],
-		members: members.map((m) => ({
-			...personCard(m),
-			id: m.id,
-			role: m.role,
-			deactivatedAt: m.deactivatedAt
-		})),
+		members: members
+			.filter((m) => !team || inTeam.has(m.userId))
+			.map((m) => ({
+				...personCard(m),
+				id: m.id,
+				userId: m.userId,
+				role: m.role,
+				deactivatedAt: m.deactivatedAt
+			})),
 		requests: requests.map(({ avatarKey, ...request }) => ({
 			...request,
 			avatarUrl: avatarKey ? getObjectUrl(avatarKey) : null

@@ -35,6 +35,8 @@ export type DomainEvent =
 			subjectType: ContentKind;
 			subjectId: string;
 			mentionedUserId: string;
+			/** Set when they were reached as a member of this team, not named themselves. */
+			teamId?: string;
 			authorId: string;
 	  }
 	| {

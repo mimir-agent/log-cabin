@@ -126,7 +126,12 @@ export async function notify(
 				userId,
 				...stored,
 				summary,
-				emoji: facts?.about === 'reaction' ? facts.emoji : null,
+				emoji:
+					facts?.about === 'reaction'
+						? facts.emoji
+						: facts?.about === 'mention'
+							? (facts.team?.emoji ?? null)
+							: null,
 				createdAt: now,
 				emailedAt: held ? now : null,
 				heldAt: held ? now : null

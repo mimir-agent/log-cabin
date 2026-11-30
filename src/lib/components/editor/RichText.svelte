@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import TeamChip from '#lib/components/teams/TeamChip.svelte';
 	import {
 		attachmentPath,
 		bareLink,
@@ -196,6 +197,8 @@
 	{@const attrs = node.attrs ?? {}}
 	{#if node.type === 'text'}{@render marked(node.text ?? '', node.marks ?? [])}
 	{:else if node.type === 'mention'}<span class="mention">@{attrs.label}</span>
+	{:else if node.type === 'teamMention'}
+		<TeamChip id={String(attrs.id)} label={String(attrs.label)} />
 	{:else if node.type === 'relativeTime'}
 		{@const at = Number(attrs.timestamp)}
 		{@const reader = page.data.timeZone}

@@ -10,7 +10,8 @@ import {
 	type Member,
 	type MentionItem,
 	type MentionSuggestion,
-	type ResourceItem
+	type ResourceItem,
+	type TeamOption
 } from '#lib/editor/extensions.js';
 import { applySlash, filterSlash, triggerMatch, type SlashItem } from '#lib/editor/slash.js';
 import { emojiMatch, emojiNamed, filterEmoji, loadEmoji } from '#lib/editor/emoji.js';
@@ -23,7 +24,7 @@ import { MarkdownPaste } from './markdown-paste.js';
 import { suggestionRender } from './suggestion-render.js';
 import { EditableRelativeTime } from './time-chip.js';
 
-export type { Member, MentionItem, ResourceItem };
+export type { Member, MentionItem, ResourceItem, TeamOption };
 const slashKey = new PluginKey('slash');
 const emojiKey = new PluginKey('emoji');
 
@@ -37,25 +38,47 @@ export async function findResources(query: string): Promise<ResourceItem[]> {
 }
 
 /**
- * `@` suggestions over `members()`, then, once something is typed and `resources` is given (a
+ * `@` suggestions over `members()`, then up to three of `teams()` (yours first, then those
+ * that start with what was typed), then, once something is typed and `resources` is given (a
  * note's editor), the notes, posts and calls it finds; shown in a MentionList appended to the
- * body. A person becomes a mention, anything else a resource mention.
+ * body. A person becomes a mention, a team a team mention, anything else a resource mention.
  */
 export function mentionSuggestion(
 	members: () => Member[],
+	teams: () => TeamOption[],
 	resources?: (query: string) => Promise<ResourceItem[]>
 ): MentionSuggestion {
 	return {
 		char: '@',
 		items: async ({ query }) => {
+			const typed = query.toLowerCase();
 			const people = members()
-				.filter((member) => member.name.toLowerCase().includes(query.toLowerCase()))
+				.filter((member) => member.name.toLowerCase().includes(typed))
 				.slice(0, 8);
-			return resources && query ? [...people, ...(await resources(query))] : people;
+			const starts = (t: TeamOption) =>
+				t.name.toLowerCase().startsWith(typed) || t.handle.startsWith(typed);
+			const named = teams()
+				.filter((t) => t.name.toLowerCase().includes(typed) || t.handle.includes(typed))
+				.sort((a, b) => Number(b.mine) - Number(a.mine) || Number(starts(b)) - Number(starts(a)))
+				.slice(0, 3)
+				.map((t) => ({ ...t, team: true as const }));
+			const found = resources && query ? await resources(query) : [];
+			return [...people, ...named, ...found];
 		},
 		render: suggestionRender<MentionItem, MentionNodeAttrs>({
 			mount: (target, _props, onselect) => mount(MentionList, { target, props: { onselect } }),
 			pick: (props, item) => {
+				if ('team' in item) {
+					props.editor
+						.chain()
+						.focus()
+						.insertContentAt(props.range, [
+							{ type: 'teamMention', attrs: { id: item.id, label: item.name } },
+							{ type: 'text', text: ' ' }
+						])
+						.run();
+					return;
+				}
 				if (!('kind' in item)) {
 					props.command({ id: item.id, label: item.name });
 					return;

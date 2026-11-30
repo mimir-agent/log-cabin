@@ -106,6 +106,8 @@ const nodeAttrs: Record<string, string[]> = {
 	detailsSummary: [],
 	detailsContent: [],
 	mention: ['id', 'label'],
+	// A team, by its id; its label is only the name it was written with.
+	teamMention: ['id', 'label'],
 	// A date and time, by its instant and the zone it was written in; readers see it on their own clock.
 	relativeTime: ['timestamp', 'zone'],
 	// A note, post or call, by kind and id only: each reader's page looks up the title, if they
@@ -223,7 +225,7 @@ const blockTypes = new Set([
 /** The words in a document, one block per line, for search and previews. */
 export function docText(node: DocNode): string {
 	if (node.type === 'text') return node.text ?? '';
-	if (node.type === 'mention') return `@${node.attrs?.label ?? ''}`;
+	if (node.type === 'mention' || node.type === 'teamMention') return `@${node.attrs?.label ?? ''}`;
 	if (node.type === 'hardBreak') return '\n';
 	if (node.type === 'attachment') return String(node.attrs?.name ?? '');
 	if (node.type === 'relativeTime') return text.relativeTime.text(Number(node.attrs?.timestamp));
@@ -241,6 +243,17 @@ export function docMentions(node: DocNode): string[] {
 	const ids = new Set<string>();
 	const walk = (n: DocNode) => {
 		if (n.type === 'mention' && typeof n.attrs?.id === 'string') ids.add(n.attrs.id);
+		n.content?.forEach(walk);
+	};
+	walk(node);
+	return [...ids];
+}
+
+/** The team ids mentioned in a document, each once. Never mixed into docMentions' user ids. */
+export function docTeamMentions(node: DocNode): string[] {
+	const ids = new Set<string>();
+	const walk = (n: DocNode) => {
+		if (n.type === 'teamMention' && typeof n.attrs?.id === 'string') ids.add(n.attrs.id);
 		n.content?.forEach(walk);
 	};
 	walk(node);

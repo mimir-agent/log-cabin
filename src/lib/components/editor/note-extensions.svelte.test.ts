@@ -30,7 +30,10 @@ function liveNote() {
 		element,
 		extensions: editorExtensions({
 			placeholder: () => 'Write',
-			mentionSuggestion: mentionSuggestion(() => []),
+			mentionSuggestion: mentionSuggestion(
+				() => [],
+				() => []
+			),
 			checklists: false,
 			live: liveExtensions(live, { onselect: () => {}, onopen: () => {} }),
 			extra: noteExtensions(() => ({}), '/notes/N1/attachments')

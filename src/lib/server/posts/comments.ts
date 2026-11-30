@@ -7,7 +7,7 @@ import { emit } from '../events';
 import { publish } from '../realtime/publish';
 import { deleteWithNotifications } from '../notifications/notify';
 import type { SignedIn } from '../auth/session';
-import { docMentions } from '../../editor/doc';
+import { docMentions, docTeamMentions } from '../../editor/doc';
 import { posts as strings } from '../../strings/posts';
 import { core } from '../../strings/core';
 import { getObjectUrl } from '../storage';
@@ -108,7 +108,8 @@ export async function createComment(
 		subjectId: post.id,
 		authorId: who.user.id
 	});
-	await emitMentions(env, post.project, mentions, { type: 'comment', id }, who.user.id);
+	const teams = docTeamMentions(JSON.parse(fields.body));
+	await emitMentions(env, post.project, mentions, { type: 'comment', id }, who.user.id, teams);
 	await publish(env, `post:${post.id}`, {
 		type: 'comment.created',
 		postId: post.id,
@@ -135,7 +136,10 @@ export async function updateComment(
 		.where(eq(schema.comments.id, commentId));
 	const before = new Set(docMentions(JSON.parse(comment.body)));
 	const added = mentions.filter((id) => !before.has(id));
-	await emitMentions(env, post.project, added, { type: 'comment', id: commentId }, who.user.id);
+	const teamsBefore = new Set(docTeamMentions(JSON.parse(comment.body)));
+	const addedTeams = docTeamMentions(JSON.parse(fields.body)).filter((id) => !teamsBefore.has(id));
+	const subject = { type: 'comment', id: commentId } as const;
+	await emitMentions(env, post.project, added, subject, who.user.id, addedTeams);
 	await publish(env, `post:${post.id}`, { type: 'comment.updated', postId: post.id, commentId });
 }
 

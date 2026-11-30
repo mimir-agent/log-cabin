@@ -2,6 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import TeamEditor from '#lib/components/teams/TeamEditor.svelte';
+	import TeamChips from '#lib/components/teams/TeamChips.svelte';
+	import TeamFilter from '#lib/components/teams/TeamFilter.svelte';
+	import { enhance } from '$app/forms';
 	import TeamsView from '#lib/components/teams/TeamsView.svelte';
 	import type { Team } from '#lib/server/teams.js';
 	import { teams } from '#lib/strings/teams.js';
@@ -46,6 +49,17 @@
 		editorOpen = true;
 	}
 	const action = (name: string) => `${resolve('/members')}?/${name}`;
+
+	const team = $derived(data.teams.find((t) => t.handle === data.teamHandle));
+	const isIn = $derived(team?.people.some((p) => p.userId === data.viewerUserId) ?? false);
+	function filterBy(handle: string) {
+		const query = [
+			handle && `team=${encodeURIComponent(handle)}`,
+			data.query && `q=${encodeURIComponent(data.query)}`
+		].filter(Boolean);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved; the query follows it
+		goto(`${resolve('/members')}${query.length ? `?${query.join('&')}` : ''}`);
+	}
 </script>
 
 <svelte:head>
@@ -82,29 +96,49 @@
 			{action}
 			onEdit={edit}
 		/>
-		{#if editing}
-			{#key editing.key}
-				<TeamEditor
-					bind:open={editorOpen}
-					team={editing.team}
-					teams={data.teams}
-					roster={data.roster}
-					guestsInTeams={data.guestsInTeams}
-					{action}
-				/>
-			{/key}
-		{/if}
 	{:else if data.view === 'requests'}
 		<JoinRequests requests={data.requests} />
 	{:else}
-		<form method="GET" role="search" class="search">
-			<label>
-				<span class="u:visually-hidden">{s.search}</span>
-				<input name="q" type="search" placeholder={s.search} value={data.query} />
-			</label>
-		</form>
+		<div class="filters">
+			<form method="GET" role="search" class="search">
+				{#if team}<input type="hidden" name="team" value={team.handle} />{/if}
+				<label>
+					<span class="u:visually-hidden">{s.search}</span>
+					<input name="q" type="search" placeholder={s.search} value={data.query} />
+				</label>
+			</form>
+			{#if data.teams.length}
+				<TeamFilter
+					teams={data.teams.map((t) => ({ ...t, count: t.people.length }))}
+					value={data.teamHandle}
+					onValueChange={filterBy}
+				/>
+			{/if}
+		</div>
+		{#if team}
+			<div class="banner">
+				<span class="tile" aria-hidden="true">{team.emoji ?? team.name.charAt(0)}</span>
+				<div class="about">
+					<h2>{team.name}</h2>
+					<p>{teams.subtitle(team.handle, team.people.length, isIn)}</p>
+					{#if team.description}<p>{team.description}</p>{/if}
+				</div>
+				{#if data.isAdmin}
+					<Button size="sm" variant="ghost" onclick={() => edit(team)}>
+						{teams.editor.editTitle}
+					</Button>
+				{/if}
+				{#if team.open}
+					<form method="POST" action={action(isIn ? 'removeMember' : 'addMember')} use:enhance>
+						<input type="hidden" name="teamId" value={team.id} />
+						<input type="hidden" name="userId" value={data.viewerUserId} />
+						<Button type="submit" size="sm">{isIn ? teams.leave : teams.join}</Button>
+					</form>
+				{/if}
+			</div>
+		{/if}
 		{#if data.members.length === 0}
-			<EmptyState title={s.empty} />
+			<EmptyState title={team ? teams.filter.empty : s.empty} />
 		{:else}
 			<ul role="list" class="list">
 				{#each data.members as member (member.id)}
@@ -122,6 +156,9 @@
 							{member.name}
 							{#snippet description()}
 								{#if member.status}<StatusLine status={member.status} />{/if}
+								<TeamChips
+									teams={data.teams.filter((t) => t.people.some((p) => p.userId === member.userId))}
+								/>
 							{/snippet}
 							{#snippet meta()}
 								{core.roles[member.role]}
@@ -133,6 +170,18 @@
 			</ul>
 		{/if}
 	{/if}
+	{#if editing}
+		{#key editing.key}
+			<TeamEditor
+				bind:open={editorOpen}
+				team={editing.team}
+				teams={data.teams}
+				roster={data.roster}
+				guestsInTeams={data.guestsInTeams}
+				{action}
+			/>
+		{/key}
+	{/if}
 </PageColumns>
 
 <style>
@@ -140,8 +189,66 @@
 		padding: var(--gap-md) var(--gap-lg) 0;
 	}
 
-	.search {
+	.filters {
+		display: flex;
+		gap: var(--gap-sm);
+		align-items: center;
 		padding: var(--gap-md) var(--gap-lg);
+	}
+
+	.search {
+		flex: 1;
+		min-inline-size: 0;
+	}
+
+	.search input[type='search'] {
+		inline-size: 100%;
+		block-size: 2rem;
+	}
+
+	@media (pointer: coarse) {
+		.search input[type='search'] {
+			block-size: 2.75rem;
+		}
+
+		.list :global(.row) {
+			min-block-size: 2.75rem;
+		}
+	}
+
+	.banner {
+		display: flex;
+		gap: var(--gap-md);
+		align-items: center;
+		padding: var(--gap-md) var(--gap-lg);
+		border-block-end: var(--border-w-hairline) solid var(--hue-z0-border);
+	}
+
+	.tile {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: 3rem;
+		block-size: 3rem;
+		border-radius: var(--radius-control);
+		background-color: var(--hue-hover);
+		font-size: 1.5rem;
+		line-height: 1;
+	}
+
+	.about {
+		flex: 1;
+		min-inline-size: 0;
+	}
+
+	.about h2,
+	.about p {
+		margin: 0;
+	}
+
+	.about p {
+		color: var(--hue-z0-muted);
+		font-size: var(--type-caption);
 	}
 
 	.list {

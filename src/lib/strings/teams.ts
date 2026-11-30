@@ -1,9 +1,38 @@
-// Teams: named groups of people. Placeholder wording.
+// Teams: named groups of people.
 
 const people = (count: number) => (count === 1 ? '1 person' : `${count} people`);
 
 export const teams = {
+	mention: {
+		option: (name: string, count: number) => `${name}, team, ${people(count)}`,
+		count: people,
+		gone: 'This team was deleted.'
+	},
+	card: {
+		sub: (handle: string, count: number, open: boolean) =>
+			`@${handle} · ${people(count)}${open ? ' · open' : ''}`,
+		you: 'you',
+		more: (count: number) => `and ${count} more`,
+		openTeam: 'Open team',
+		empty: 'No one is in this team yet.',
+		error: 'Couldn’t load who’s in this team.',
+		retry: 'Try again'
+	},
+	notice: {
+		mentionIn: (actor: string, team: string, title: string) =>
+			`${actor} mentioned your team ${team} in ${title}`,
+		mentionInComment: (actor: string, team: string) =>
+			`${actor} mentioned your team ${team} in a comment`,
+		mentionInReply: (actor: string, team: string) =>
+			`${actor} mentioned your team ${team} in a reply`
+	},
 	title: 'Teams',
+	filter: {
+		all: 'All teams',
+		label: 'Filter by team',
+		more: (count: number) => `+${count}`,
+		empty: 'No one is in this team yet.'
+	},
 	new: 'New team',
 	open: 'Open',
 	join: 'Join',
@@ -16,7 +45,7 @@ export const teams = {
 	faces: (name: string) => `People in ${name}`,
 	guests: {
 		label: 'Guests in teams',
-		off: 'Off: guests can be mentioned, and can’t be added to a team.',
+		off: 'Off: guests can’t be added to a team.',
 		on: 'On: admins can add guests to a team.'
 	},
 	joinFailed: (name: string) => `Couldn’t join ${name}. Try again.`,
@@ -47,8 +76,7 @@ export const teams = {
 		discard: 'Discard',
 		keepEditing: 'Keep editing',
 		deleteTitle: (name: string) => `Delete ${name}?`,
-		deleteBody:
-			'Old mentions of the team stay in the text as a plain word. The people stay in the org.',
+		deleteBody: 'Past mentions of the team stay as plain text. Its members stay in the org.',
 		saveFailed: 'Couldn’t save the team. Try again.'
 	},
 	errors: {

@@ -52,7 +52,7 @@
 		<Feed items={data.items} next={data.next} showProject />
 	</FeedPage>
 	{#if data.people.length}
-		<PeopleRail people={data.people} viewerId={data.user?.id} />
+		<PeopleRail people={data.people} teams={data.teams} viewerId={data.user?.id} />
 	{/if}
 </div>
 

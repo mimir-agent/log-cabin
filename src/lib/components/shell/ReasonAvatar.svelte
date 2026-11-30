@@ -12,17 +12,23 @@ colour.
 	type Props = {
 		name: string;
 		icon: IconName;
+		/** Shown in the badge in place of the icon: the team a mention reached you through. */
+		emoji?: string | null;
 		/** neutral grey, mention yellow, blue (notes, messages), green (calls, resolved), brand (feedback). */
 		tone?: 'neutral' | 'mention' | 'blue' | 'green' | 'brand';
 	};
 
-	let { name, icon, tone = 'neutral' }: Props = $props();
+	let { name, icon, emoji, tone = 'neutral' }: Props = $props();
 </script>
 
 <span class="who">
 	<Avatar {name} size="sm" />
 	<span class="reason" data-tone={tone} data-icon={icon} aria-hidden="true">
-		<Icon name={icon} size={12} strokeWidth="2" />
+		{#if emoji}<span class="emoji">{emoji}</span>{:else}<Icon
+				name={icon}
+				size={12}
+				strokeWidth="2"
+			/>{/if}
 	</span>
 </span>
 
@@ -42,6 +48,11 @@ colour.
 	   in (24 + 5 − 8), and the gap around it is 2px. */
 	.who > :global(:first-child) {
 		mask: radial-gradient(circle 10px at 21px 21px, transparent 99%, #000 100%);
+	}
+
+	.emoji {
+		font-size: 0.625rem;
+		line-height: 1;
 	}
 
 	.reason {

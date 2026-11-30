@@ -161,7 +161,7 @@ describe('subscribing to a topic', () => {
 		const cy = await person('Cy', 'admin');
 		const noteId = await createNote(env, ada, {
 			title: 'Draft',
-			body: '',
+			body: '{"type":"doc","content":[]}',
 			bodyText: '',
 			mentions: []
 		});

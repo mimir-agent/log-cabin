@@ -4,7 +4,8 @@ import { db, schema } from '../db';
 import { canSeeProject } from '../posts/access';
 import { feedbackItemKey } from '../posts/feedback';
 import { noteAccess, noteFacts } from '../notes/access';
-import { docAttachments, docMentions } from '../../editor/doc';
+import { teamLabel, teamMentionTargets } from '../teams';
+import { docAttachments, docMentions, docTeamMentions } from '../../editor/doc';
 import { notes as noteStrings } from '../../strings/notes';
 import { notifications as noticeStrings } from '../../strings/notifications';
 import type { ContentKind, DomainEventKind, JobMessage } from '../events';
@@ -222,6 +223,7 @@ async function notifyAboutProject(
 export const notificationHandlers: Handlers = {
 	async mention(env, event) {
 		const notification = { actorId: event.authorId, kind: 'mention' as const };
+		const team = event.teamId ? await teamLabel(env, event.teamId) : undefined;
 		const source = `mention:${event.subjectType}:${event.subjectId}`;
 		switch (event.subjectType) {
 			case 'post': {
@@ -232,7 +234,7 @@ export const notificationHandlers: Handlers = {
 					...notification,
 					itemKey: `post:${event.subjectId}`,
 					title: post.title,
-					facts: { about: 'mention', in: 'post', title: await postTitled(env, post) },
+					facts: { about: 'mention', in: 'post', title: await postTitled(env, post), team },
 					preview: bodyPreview(await mentionPrefix(env, event.authorId), post.bodyText),
 					url: postUrl(event.subjectId),
 					source
@@ -247,7 +249,7 @@ export const notificationHandlers: Handlers = {
 					...notification,
 					itemKey: `post:${comment.postId}`,
 					title: comment.postTitle,
-					facts: { about: 'mention', in: comment.parentAuthorId ? 'reply' : 'comment' },
+					facts: { about: 'mention', in: comment.parentAuthorId ? 'reply' : 'comment', team },
 					preview: bodyPreview(await mentionPrefix(env, event.authorId), comment.bodyText),
 					url: commentUrl(comment.postId, event.subjectId),
 					source
@@ -262,7 +264,7 @@ export const notificationHandlers: Handlers = {
 					...notification,
 					itemKey: `note:${event.subjectId}`,
 					title: note.title,
-					facts: { about: 'mention', in: 'note', title: await noteTitled(env, note) },
+					facts: { about: 'mention', in: 'note', title: await noteTitled(env, note), team },
 					preview: bodyPreview(await mentionPrefix(env, event.authorId), note.bodyText),
 					url: `/notes/${event.subjectId}`,
 					source
@@ -443,7 +445,11 @@ export const notificationHandlers: Handlers = {
 			.get();
 		if (!found) return;
 		// The people this comment mentions hear of it as a mention instead.
-		const mentioned = new Set(docMentions(JSON.parse(found.body)));
+		const body = JSON.parse(found.body);
+		const mentioned = new Set([
+			...docMentions(body),
+			...(await teamMentionTargets(env, docTeamMentions(body), event.authorId)).keys()
+		]);
 		const subscribers = await db(env)
 			.select({ userId: members.userId, role: members.role })
 			.from(noteSubscriptions)
@@ -486,7 +492,10 @@ export const notificationHandlers: Handlers = {
 		// Deleted before the job ran, alone or with its whole thread: there's nothing to tell.
 		if (!message || message.deletedAt !== null) return;
 		const doc = JSON.parse(message.body);
-		const mentioned = new Set(docMentions(doc));
+		const mentioned = new Set([
+			...docMentions(doc),
+			...(await teamMentionTargets(env, docTeamMentions(doc), event.authorId)).keys()
+		]);
 		// Each member's level for this thread (Campsite's message.rb): "mentions" hears only a
 		// mention of them or a reply to them, "none" nothing. Someone removed since has no row.
 		const levels = new Map(

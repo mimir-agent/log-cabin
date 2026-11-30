@@ -11,21 +11,33 @@ yet, so there's no "online" group: the team comes first, the viewer at its top.
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Avatar from './Avatar.svelte';
 	import GroupToggle from './GroupToggle.svelte';
+	import TeamChips from '#lib/components/teams/TeamChips.svelte';
+	import TeamFilter from '#lib/components/teams/TeamFilter.svelte';
 
-	type Person = { id: string; name: string; role: Role; avatarUrl?: string | null };
-	type Props = { people: Person[]; viewerId?: string };
+	type Person = {
+		id: string;
+		name: string;
+		role: Role;
+		avatarUrl?: string | null;
+		teamIds: string[];
+	};
+	type Team = { id: string; handle: string; name: string; emoji: string | null; count: number };
+	type Props = { people: Person[]; teams: Team[]; viewerId?: string };
 
-	let { people, viewerId }: Props = $props();
+	let { people, teams, viewerId }: Props = $props();
 
 	const s = shell.people;
 	const ids = $props.id();
 	let query = $state('');
+	let team = $state('');
+	const chosen = $derived(teams.find((t) => t.handle === team));
 	const open = $state({ team: true, guests: true });
 
 	const byName = (a: Person, b: Person) =>
 		Number(b.id === viewerId) - Number(a.id === viewerId) || a.name.localeCompare(b.name);
 	const matches = $derived(
 		people
+			.filter((p) => !chosen || p.teamIds.includes(chosen.id))
 			.filter((p) => p.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
 			.sort(byName)
 	);
@@ -53,6 +65,12 @@ yet, so there's no "online" group: the team comes first, the viewer at its top.
 			</button>
 		{/if}
 	</div>
+
+	{#if teams.length}
+		<div class="filter">
+			<TeamFilter {teams} value={team} onValueChange={(handle) => (team = handle)} />
+		</div>
+	{/if}
 
 	<div class="list">
 		{#if matches.length === 0}
@@ -87,7 +105,10 @@ yet, so there's no "online" group: the team comes first, the viewer at its top.
 							<li>
 								<a class="person" href={resolve('/members/[id]', { id: person.id })}>
 									<Avatar name={person.name} src={person.avatarUrl} size="md" />
-									<span class="name">{person.name}</span>
+									<span class="who">
+										<span class="name">{person.name}</span>
+										<TeamChips teams={teams.filter((t) => person.teamIds.includes(t.id))} />
+									</span>
 								</a>
 							</li>
 						{/each}
@@ -219,6 +240,16 @@ yet, so there's no "online" group: the team comes first, the viewer at its top.
 
 	.person:hover {
 		background-color: light-dark(var(--hue-gray-100), var(--hue-gray-800));
+	}
+
+	.filter {
+		display: flex;
+		padding: 0 var(--gap-md) var(--gap-sm);
+	}
+
+	.who {
+		display: grid;
+		min-inline-size: 0;
 	}
 
 	.name {

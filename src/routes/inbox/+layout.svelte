@@ -274,7 +274,12 @@
 									{:else if item.kind === 'follow_up'}
 										<span class="mark" data-mark="alarm"><Icon name="alarm" size={24} /></span>
 									{:else}
-										<ReasonAvatar name={item.actorName} icon={reason.icon} tone={reason.tone} />
+										<ReasonAvatar
+											name={item.actorName}
+											icon={reason.icon}
+											emoji={item.kind === 'mention' ? item.emoji : null}
+											tone={reason.tone}
+										/>
 									{/if}
 									<div class="text">
 										<div class="context">

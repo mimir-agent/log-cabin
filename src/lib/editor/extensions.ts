@@ -15,7 +15,17 @@ export type Member = { id: string; name: string };
 /** A note, post or call the @ list offers, with the title its writer may see. */
 export type ResourceItem = ResourceRef & { title: string };
 /** What the @ list offers: people, and in a note also notes, posts and calls. */
-export type MentionItem = Member | ResourceItem;
+/** A team the @ list offers; `count` is how many people are in it, `mine` whether you are. */
+export type TeamOption = {
+	id: string;
+	handle: string;
+	name: string;
+	emoji: string | null;
+	count: number;
+	mine: boolean;
+};
+export type TeamItem = TeamOption & { team: true };
+export type MentionItem = Member | ResourceItem | TeamItem;
 export type MentionSuggestion = Omit<SuggestionOptions<MentionItem, MentionNodeAttrs>, 'editor'>;
 
 const safeHref = /^(https?:|mailto:)/i;
@@ -110,6 +120,36 @@ export const Attachment = Node.create({
 		mergeAttributes(HTMLAttributes, { 'data-attachment': '' }),
 		`${node.attrs.name} (${text.fileSize(node.attrs.size)})`
 	]
+});
+
+/**
+ * A team named in text, by id. Team ids stay out of docMentions, so a team id is never looked
+ * up as a person. The label is the name it was written with; readers see the team's current name.
+ */
+const TeamMention = Node.create({
+	name: 'teamMention',
+	group: 'inline',
+	inline: true,
+	atom: true,
+	addAttributes: () => ({ id: dataAttribute('id'), label: dataAttribute('label') }),
+	parseHTML: () => [{ tag: 'span[data-type="teamMention"]' }],
+	renderHTML: ({ node, HTMLAttributes }) => [
+		'span',
+		mergeAttributes(HTMLAttributes, { 'data-type': 'teamMention', class: 'team-mention' }),
+		`@${node.attrs.label}`
+	],
+	renderText: ({ node }) => `@${node.attrs.label}`,
+	addKeyboardShortcuts() {
+		return {
+			// Backspace right after the chip takes the whole chip.
+			Backspace: () => {
+				const { empty, $from } = this.editor.state.selection;
+				const chip = $from.nodeBefore;
+				if (!empty || chip?.type.name !== this.name) return false;
+				return this.editor.commands.deleteRange({ from: $from.pos - chip.nodeSize, to: $from.pos });
+			}
+		};
+	}
 });
 
 /** The top of the next hour on this device's clock: where a new time starts. */
@@ -213,6 +253,7 @@ export function documentExtensions(opts: {
 		NoteComment,
 		RelativeTime,
 		ResourceMention,
+		TeamMention,
 		// Open or closed is each reader's own, never stored: `persist: false` keeps it out of
 		// the document. The button is drawn only by the browser editor's node view.
 		Details.configure({

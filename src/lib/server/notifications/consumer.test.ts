@@ -127,6 +127,50 @@ describe('telling a note’s author and commenters about a new comment', () => {
 });
 
 describe('the JOBS consumer turns events into notifications', () => {
+	it('still puts a team mention in the inbox of someone with mention push and email off, and sends neither', async () => {
+		const w = notificationWorld({
+			VAPID_PUBLIC_KEY:
+				'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8',
+			VAPID_PRIVATE_KEY: 'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw'
+		});
+		w.person('ada');
+		w.person('bo');
+		w.project('pr', 'ada');
+		w.post('p1', 'pr', 'ada');
+		w.sqlite
+			.prepare(
+				"INSERT INTO teams (id, handle, name, emoji, open, created_by, created_at) VALUES ('tm', 'committee', 'Committee', '🪵', 1, 'ada', 1)"
+			)
+			.run();
+		w.sqlite
+			.prepare(
+				"INSERT INTO push_subscriptions VALUES ('s1', 'bo', 'https://push.example.net/sub/1', 'k', 'a', 0)"
+			)
+			.run();
+		w.sqlite
+			.prepare(
+				"INSERT INTO notification_settings VALUES ('bo', '[]', '[]', 0, 9, 0, 5, 17, NULL, NULL)"
+			)
+			.run();
+		const fetch = vi.fn(async () => new Response(null, { status: 201 }));
+		vi.stubGlobal('fetch', fetch);
+
+		await deliver(w.env, {
+			kind: 'mention',
+			subjectType: 'post',
+			subjectId: 'p1',
+			mentionedUserId: 'bo',
+			authorId: 'ada',
+			teamId: 'tm'
+		});
+		const later = Date.now() + 11 * 60 * 1000;
+		await runCron({ cron: '*/5 * * * *', scheduledTime: later } as ScheduledController, w.env);
+
+		expect(w.notificationsFor('bo'), 'in the inbox').toHaveLength(1);
+		expect(fetch, 'no push').not.toHaveBeenCalled();
+		expect(w.sqlite.prepare('SELECT subject FROM dev_mail').all(), 'no email').toEqual([]);
+	});
+
 	it('notifies the person mentioned in a post, linking to the post', async () => {
 		const w = notificationWorld();
 		w.person('ada');

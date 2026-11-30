@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	docAttachments,
 	docMentions,
+	docTeamMentions,
 	docNoteRefs,
 	docResources,
 	docText,
@@ -276,5 +277,29 @@ describe('a comment’s passage in a note', () => {
 		expect(refused(undefined), 'no id').toThrow('comment id');
 		expect(refused({ commentId: 'not-an-id' }), 'not a ULID').toThrow('comment id');
 		expect(refused({ commentId: id, author: 'Ada' }), 'another attribute').toThrow('comment id');
+	});
+});
+
+describe('team mentions', () => {
+	const team = { type: 'teamMention', attrs: { id: 't1', label: 'Committee', extra: 'x' } };
+	const person = { type: 'mention', attrs: { id: 'u1', label: 'Ada' } };
+
+	it('keeps a team mention, dropping attributes it does not own, and says its words', () => {
+		const out = sanitizeDoc(doc(para(team)));
+		expect(out.content?.[0].content?.[0]).toEqual({
+			type: 'teamMention',
+			attrs: { id: 't1', label: 'Committee' }
+		});
+		expect(docText(out)).toBe('@Committee');
+	});
+
+	it('lists team ids apart from user ids, so a team id is never looked up as a person', () => {
+		const out = sanitizeDoc(doc(para(person, team)));
+		expect(docMentions(out)).toEqual(['u1']);
+		expect(docTeamMentions(out)).toEqual(['t1']);
+	});
+
+	it('refuses a node type it does not know', () => {
+		expect(() => sanitizeDoc(doc(para({ type: 'teamChip', attrs: { id: 't1' } })))).toThrow();
 	});
 });

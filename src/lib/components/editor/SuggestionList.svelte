@@ -20,6 +20,8 @@ caller draws each row.
 		key,
 		labelled = false,
 		onselect,
+		divided,
+		optionLabel,
 		row,
 		actions
 	}: {
@@ -36,6 +38,10 @@ caller draws each row.
 		 */
 		labelled?: boolean;
 		onselect: (item: Item) => void;
+		/** Whether a hairline goes before an item, given the one before it. */
+		divided?: (item: Item, previous: Item | undefined) => boolean;
+		/** An option's accessible name, where its row reads differently from it. */
+		optionLabel?: (item: Item) => string | undefined;
 		/** The inside of an item's row, given the option's id. */
 		row: Snippet<[Item, string]>;
 		/** Under the empty message: buttons that act on it. */
@@ -105,9 +111,11 @@ caller draws each row.
 		{#if items.length}
 			<ul role="listbox" tabindex="-1" aria-label={label}>
 				{#each items as item, i (key(item))}
+					{#if divided?.(item, items[i - 1])}<li role="separator" class="divider"></li>{/if}
 					<li
 						id="{id}-{i}"
 						role="option"
+						aria-label={optionLabel?.(item)}
 						aria-selected={i === selected}
 						aria-labelledby={labelled ? `${id}-${i}-label` : undefined}
 						aria-describedby={labelled ? `${id}-${i}-hint` : undefined}
@@ -155,6 +163,12 @@ caller draws each row.
 		padding: var(--gap-sm);
 		border-radius: var(--radius-control);
 		cursor: pointer;
+	}
+
+	.divider {
+		block-size: var(--border-w-hairline);
+		margin: var(--gap-xs) var(--gap-sm);
+		background-color: var(--hue-menu-separator);
 	}
 
 	li[aria-selected='true'] {

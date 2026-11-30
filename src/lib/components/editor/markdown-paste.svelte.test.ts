@@ -24,7 +24,10 @@ const markdown = [
 function open(surface: Surface, withoutMarkdownPaste = false, content?: JSONContent) {
 	const extensions = editorExtensions({
 		placeholder: () => 'Write',
-		mentionSuggestion: mentionSuggestion(() => []),
+		mentionSuggestion: mentionSuggestion(
+			() => [],
+			() => []
+		),
 		checklists: surface !== 'chat',
 		extra: surface === 'note' ? noteExtensions(() => ({}), undefined) : undefined
 	}).filter((extension) => !(withoutMarkdownPaste && extension.name === 'markdownPaste'));

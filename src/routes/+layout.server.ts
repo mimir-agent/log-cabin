@@ -4,6 +4,7 @@ import { inboxAbout, itemPath } from '#lib/server/notifications/inbox.js';
 import { getMemberByUserId } from '#lib/server/members.js';
 import { activeStatus } from '#lib/people/status.js';
 import { getOrg } from '#lib/server/org.js';
+import { listTeams } from '#lib/server/teams.js';
 import { getObjectUrl } from '#lib/server/storage.js';
 import { sidebarProjects } from '#lib/server/posts/projects.js';
 import { dropUnseenNoteFavorites, sidebarFavorites } from '#lib/server/favorites.js';
@@ -38,6 +39,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends, cookies }) 
 			orgEmoji: null,
 			roomPath: null,
 			people: [],
+			teams: [],
 			recent: [],
 			about: null,
 			myStatus: null,
@@ -64,6 +66,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends, cookies }) 
 		liveCallCount,
 		customEmoji,
 		people,
+		allTeams,
 		recent,
 		memberZone,
 		about,
@@ -78,6 +81,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends, cookies }) 
 		customEmojiUrls(env),
 		// The quick switcher matches these as you type, before the server's search answers.
 		findablePeople(env, who),
+		listTeams(env),
 		recentItems(env, who, 6),
 		// Others see this member's local time in it; the page updates it from the browser.
 		timezoneOf(env, user.id),
@@ -107,6 +111,12 @@ export const load: LayoutServerLoad = async ({ locals, url, depends, cookies }) 
 			canAdd: canAddEmoji(who, org)
 		} satisfies OrgEmoji,
 		people,
+		// What a mention of a team needs to draw its chip and offer it in the @ list.
+		teams: allTeams.map(({ people: members, ...team }) => ({
+			...team,
+			count: members.length,
+			mine: members.some((p) => p.userId === user.id)
+		})),
 		recent,
 		about,
 		myStatus: mine ? activeStatus(mine, Date.now()) : null,

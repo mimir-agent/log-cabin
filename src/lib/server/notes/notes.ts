@@ -9,7 +9,15 @@ import { emit } from '../events';
 import { closeLiveNote, deleteLiveNote, publish } from '../realtime/publish';
 import { deleteWithNotifications } from '../notifications/notify';
 import type { SignedIn } from '../auth/session';
-import { DocError, docMentions, docText, sanitizeDoc, type DocNode } from '../../editor/doc';
+import { mentionRecipients } from '../teams';
+import {
+	DocError,
+	docMentions,
+	docTeamMentions,
+	docText,
+	sanitizeDoc,
+	type DocNode
+} from '../../editor/doc';
 import { publishNoteTimeline, recordNoteEvent, recordNoteReferences } from './timeline';
 import { notes as strings } from '../../strings/notes';
 import { posts as postStrings } from '../../strings/posts';
@@ -48,9 +56,10 @@ export async function emitNoteMentions(
 	env: Env,
 	noteId: string,
 	mentioned: string[],
-	authorId: string
+	authorId: string,
+	teamIds: string[] = []
 ) {
-	const ids = mentioned.filter((id) => id !== authorId);
+	const { ids, viaTeam } = await mentionRecipients(env, mentioned, teamIds, authorId);
 	if (ids.length === 0) return;
 	const note = await db(env).select().from(schema.notes).where(eq(schema.notes.id, noteId)).get();
 	if (!note) throw new Error(`emitNoteMentions: note ${noteId} doesn't exist`);
@@ -66,6 +75,7 @@ export async function emitNoteMentions(
 			subjectType: 'note',
 			subjectId: noteId,
 			mentionedUserId: person.userId,
+			teamId: viaTeam.get(person.userId),
 			authorId
 		});
 	}
@@ -104,7 +114,7 @@ export async function createNote(
 			updatedBy: who.user.id
 		});
 	await subscribeToNote(env, id, who.user.id, now);
-	await emitNoteMentions(env, id, mentions, who.user.id);
+	await emitNoteMentions(env, id, mentions, who.user.id, docTeamMentions(JSON.parse(fields.body)));
 	return id;
 }
 
@@ -184,7 +194,9 @@ export async function saveLiveBody(env: Env, noteId: string, body: DocNode, edit
 	await emit(env, { kind: 'note.thumbnail', noteId });
 	const old = new Set(docMentions(JSON.parse(before.body)));
 	const added = docMentions(doc).filter((id) => !old.has(id));
-	await emitNoteMentions(env, noteId, added, editorId);
+	const teamsOld = new Set(docTeamMentions(JSON.parse(before.body)));
+	const addedTeams = docTeamMentions(doc).filter((id) => !teamsOld.has(id));
+	await emitNoteMentions(env, noteId, added, editorId, addedTeams);
 	const referenced = await recordNoteReferences(env, editorId, { type: 'note', id: noteId }, doc);
 	for (const id of referenced) await publishNoteTimeline(env, id);
 }

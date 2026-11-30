@@ -15,7 +15,7 @@ import { assertReaction, summarizeReactions, type ReactionSummary } from '../pos
 import { notes as strings } from '../../strings/notes';
 import { posts as postStrings } from '../../strings/posts';
 import { core } from '../../strings/core';
-import { docMentions } from '../../editor/doc';
+import { docMentions, docTeamMentions } from '../../editor/doc';
 import { canDiscussNote, type LoadedNote } from './access';
 import { emitNoteMentions, subscribeToNote } from './notes';
 
@@ -103,7 +103,13 @@ export async function createNoteComment(
 			createdAt: now
 		});
 	await subscribeToNote(env, note.id, who.user.id, now);
-	await emitNoteMentions(env, note.id, mentions, who.user.id);
+	await emitNoteMentions(
+		env,
+		note.id,
+		mentions,
+		who.user.id,
+		docTeamMentions(JSON.parse(fields.body))
+	);
 	await emit(env, {
 		kind: 'note.commented',
 		commentId: id,
@@ -192,7 +198,9 @@ export async function updateNoteComment(
 		.where(eq(schema.noteComments.id, commentId));
 	const before = new Set(docMentions(JSON.parse(comment.body)));
 	const added = mentions.filter((id) => !before.has(id));
-	await emitNoteMentions(env, note.id, added, who.user.id);
+	const teamsBefore = new Set(docTeamMentions(JSON.parse(comment.body)));
+	const addedTeams = docTeamMentions(JSON.parse(fields.body)).filter((id) => !teamsBefore.has(id));
+	await emitNoteMentions(env, note.id, added, who.user.id, addedTeams);
 	await publish(env, `note:${note.id}`, { type: 'comment.updated', noteId: note.id, commentId });
 }
 

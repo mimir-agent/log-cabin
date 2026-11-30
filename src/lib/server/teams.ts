@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { teamProblem, type TeamProblem } from '../teams';
 import { teams as s } from '../strings/teams';
 import { db, schema } from './db';
@@ -265,4 +265,57 @@ function tidy(input: TeamInput) {
 		handle: input.handle,
 		description: input.description.trim()
 	};
+}
+
+/**
+ * The people a mention of `teamIds` reaches now, each with the team that reached them: current
+ * members of live teams, active in the org, other than the author. A person in several of the
+ * teams is told through the first, A to Z.
+ */
+export async function teamMentionTargets(
+	env: Env,
+	teamIds: string[],
+	authorId: string
+): Promise<Map<string, string>> {
+	if (teamIds.length === 0) return new Map();
+	const { teams, teamMembers, members } = schema;
+	const rows = await db(env)
+		.select({ userId: teamMembers.userId, teamId: teams.id })
+		.from(teamMembers)
+		.innerJoin(teams, eq(teams.id, teamMembers.teamId))
+		.innerJoin(members, eq(members.userId, teamMembers.userId))
+		.where(and(inArray(teams.id, teamIds), isNull(teams.deletedAt), isNull(members.deactivatedAt)))
+		.orderBy(asc(sql`lower(${teams.name})`))
+		.all();
+	const via = new Map<string, string>();
+	for (const { userId, teamId } of rows) {
+		if (userId !== authorId && !via.has(userId)) via.set(userId, teamId);
+	}
+	return via;
+}
+
+/**
+ * Who a document's mentions name: the people written in it, and the other members of the teams
+ * written in it (`viaTeam`, by team id). Someone named both ways is only named, so they get one
+ * item, as a direct mention.
+ */
+export async function mentionRecipients(
+	env: Env,
+	mentioned: string[],
+	teamIds: string[],
+	authorId: string
+) {
+	const direct = mentioned.filter((id) => id !== authorId);
+	const viaTeam = await teamMentionTargets(env, teamIds, authorId);
+	for (const id of direct) viaTeam.delete(id);
+	return { ids: [...direct, ...viaTeam.keys()], viaTeam };
+}
+
+/** A team's name and emoji, deleted or not; undefined for an id that never existed. */
+export async function teamLabel(env: Env, id: string) {
+	return db(env)
+		.select({ name: schema.teams.name, emoji: schema.teams.emoji })
+		.from(schema.teams)
+		.where(eq(schema.teams.id, id))
+		.get();
 }

@@ -330,6 +330,37 @@
 		text-decoration: none;
 	}
 
+	/* A team mention is drawn on a plate. It is blue only for people in the team. A deleted team
+	   stays as muted text. */
+	.prose .team-mention {
+		padding: 0.1em 0.3em;
+		border: 0;
+		border-radius: var(--radius-md);
+		background-color: var(--hue-hover);
+		color: inherit;
+		font: inherit;
+		font-weight: var(--fw-semibold);
+		text-decoration: none;
+		cursor: pointer;
+		box-decoration-break: clone;
+	}
+
+	.prose .team-mention:hover {
+		background-color: var(--hue-pressed);
+	}
+
+	.prose .team-mention[data-mine] {
+		background-color: var(--hue-accent-subtle);
+		color: var(--hue-accent-subtle-fg);
+	}
+
+	.prose .team-mention[data-gone] {
+		background: none;
+		color: var(--hue-z0-muted);
+		font-weight: var(--fw-regular);
+		cursor: default;
+	}
+
 	/* A date and time, and a mentioned note, post or call, as Campsite's chips: medium ink on a
 	   faint fill. A mention the reader can't see is a muted span. */
 	.prose :is(.relative-time, .resource-mention) {
