@@ -15,6 +15,8 @@
 		size?: 'sm' | 'md' | 'lg' | '2xl' | '3xl';
 		/** Fills the screen's height from near its top, as Campsite's expanded composer does. */
 		fill?: boolean;
+		/** On a phone it is a full-screen sheet; larger screens keep the usual margins. */
+		sheet?: boolean;
 		/**
 		 * The content draws its own header, padding and buttons (the post composer): the title
 		 * and description are still read out, but not shown.
@@ -35,6 +37,7 @@
 		description,
 		size = 'md',
 		fill = false,
+		sheet = false,
 		bare = false,
 		trigger,
 		children,
@@ -65,6 +68,7 @@
 					class="dialog"
 					data-size={size}
 					data-fill={fill || undefined}
+					data-sheet={sheet || undefined}
 					data-bare={bare || undefined}
 				>
 					<header class={{ 'u:visually-hidden': bare }}>
@@ -166,6 +170,17 @@
 		inset-block-start: 4dvh;
 		block-size: calc(100dvh - 8dvh);
 		max-block-size: none;
+	}
+
+	@media (max-width: 39.99rem) {
+		.dialog[data-sheet] {
+			inset-block: 0;
+			inline-size: 100vw;
+			block-size: 100dvh;
+			max-block-size: none;
+			margin: 0;
+			border-radius: 0;
+		}
 	}
 
 	.dialog[data-bare] {

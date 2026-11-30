@@ -16,3 +16,4 @@ export * from './invites';
 export * from './onboarding';
 export * from './pwa';
 export * from './updates';
+export * from './teams';

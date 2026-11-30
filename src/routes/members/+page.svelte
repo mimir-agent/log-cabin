@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import TeamEditor from '#lib/components/teams/TeamEditor.svelte';
+	import TeamsView from '#lib/components/teams/TeamsView.svelte';
+	import type { Team } from '#lib/server/teams.js';
+	import { teams } from '#lib/strings/teams.js';
 	import JoinRequests from '#lib/components/invites/JoinRequests.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import Badge from '#lib/components/shell/Badge.svelte';
@@ -22,13 +26,26 @@
 	const s = auth.members;
 	const views = $derived([
 		{ value: 'members' as const, label: s.title },
-		{ value: 'requests' as const, label: invites.requests.nav, count: data.requests.length }
+		{ value: 'teams' as const, label: teams.title },
+		...(data.isAdmin
+			? [{ value: 'requests' as const, label: invites.requests.nav, count: data.requests.length }]
+			: [])
 	]);
-	function show(view: 'members' | 'requests') {
+	function show(view: 'members' | 'teams' | 'requests') {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved; ?view is its query
-		if (view === 'requests') goto(`${resolve('/members')}?view=requests`);
+		if (view !== 'members') goto(`${resolve('/members')}?view=${view}`);
 		else goto(resolve('/members'));
 	}
+
+	// The editor is made afresh for each team, so its draft starts from that team.
+	let editing = $state<{ team: Team | null; key: number } | null>(null);
+	let editorOpen = $state(false);
+	let opened = 0;
+	function edit(team: Team | null) {
+		editing = { team, key: opened++ };
+		editorOpen = true;
+	}
+	const action = (name: string) => `${resolve('/members')}?/${name}`;
 </script>
 
 <svelte:head>
@@ -38,23 +55,46 @@
 <PageHeader title={s.title}>
 	{#snippet actions()}
 		{#if data.isAdmin}
-			<Button href={resolve('/settings/invites')} variant="primary">{s.invite}</Button>
+			{#if data.view === 'teams'}
+				<Button variant="primary" onclick={() => edit(null)}>{teams.new}</Button>
+			{:else}
+				<Button href={resolve('/settings/invites')} variant="primary">{s.invite}</Button>
+			{/if}
 		{/if}
 	{/snippet}
 </PageHeader>
 
 <PageColumns>
-	{#if data.isAdmin}
-		<div class="views">
-			<SegmentedControl
-				label={invites.requests.views}
-				value={data.view}
-				options={views}
-				onValueChange={show}
-			/>
-		</div>
-	{/if}
-	{#if data.view === 'requests'}
+	<div class="views">
+		<SegmentedControl
+			label={invites.requests.views}
+			value={data.view}
+			options={views}
+			onValueChange={show}
+		/>
+	</div>
+	{#if data.view === 'teams'}
+		<TeamsView
+			teams={data.teams}
+			viewerUserId={data.viewerUserId}
+			isAdmin={data.isAdmin}
+			guestsInTeams={data.guestsInTeams}
+			{action}
+			onEdit={edit}
+		/>
+		{#if editing}
+			{#key editing.key}
+				<TeamEditor
+					bind:open={editorOpen}
+					team={editing.team}
+					teams={data.teams}
+					roster={data.roster}
+					guestsInTeams={data.guestsInTeams}
+					{action}
+				/>
+			{/key}
+		{/if}
+	{:else if data.view === 'requests'}
 		<JoinRequests requests={data.requests} />
 	{:else}
 		<form method="GET" role="search" class="search">

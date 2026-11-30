@@ -16,3 +16,4 @@ export * from './people';
 export * from './posts4';
 export * from './invites';
 export * from './atproto';
+export * from './teams';

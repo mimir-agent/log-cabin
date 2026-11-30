@@ -43,6 +43,8 @@ export const org = sqliteTable('org', {
 	/** 0047: who runs this instance and how to reach them; null falls back to the deployment's env. */
 	operatorName: text('operator_name'),
 	operatorContact: text('operator_contact'),
+	/** 0048: whether an admin may add a guest to a team. */
+	guestsInTeams: integer('guests_in_teams', { mode: 'boolean' }).notNull().default(false),
 	createdAt: integer('created_at').notNull()
 });
 

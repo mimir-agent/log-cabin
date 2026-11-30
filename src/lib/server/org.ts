@@ -64,6 +64,7 @@ export async function updateOrg(
 			| 'callRecording'
 			| 'operatorName'
 			| 'operatorContact'
+			| 'guestsInTeams'
 		>
 	>
 ): Promise<void> {
