@@ -59,7 +59,7 @@
 
 	const projectsRowsId = $props.id();
 	const favoritesRowsId = `${projectsRowsId}-favorites`;
-	const newProjectHref = '/projects#new-project';
+	const newProjectHref = '/projects?new';
 
 	// Home matches only itself; every other item also owns the pages under it.
 	const isCurrent = (href: string) =>
