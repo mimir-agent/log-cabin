@@ -79,6 +79,28 @@ describe('RichText', () => {
 		expect(root.querySelector('.mention')!.textContent).toBe('@Ada Lovelace');
 	});
 
+	it('links a mention to the person', () => {
+		const root = rendered(
+			paragraph({ type: 'mention', attrs: { id: 'user-1', label: 'Ada Lovelace' } })
+		);
+
+		expect(root.querySelector('.mention')!.getAttribute('href')).toBe('/people/id/user-1');
+	});
+
+	it('shows a mention as text where the page is read signed out', () => {
+		const { container } = render(RichText, {
+			doc: {
+				type: 'doc',
+				content: [paragraph({ type: 'mention', attrs: { id: 'user-1', label: 'Ada Lovelace' } })]
+			},
+			customEmoji: {},
+			plainMentions: true
+		});
+
+		expect(container.querySelector('.mention')!.getAttribute('href')).toBeNull();
+		expect(container.querySelector('.mention')!.textContent).toBe('@Ada Lovelace');
+	});
+
 	it('renders an image from its attachment path', () => {
 		const root = rendered({
 			type: 'image',

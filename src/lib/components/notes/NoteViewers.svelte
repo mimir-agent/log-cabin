@@ -5,6 +5,7 @@ latest first, then how many times it was opened signed out. Shows nothing until 
 -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import Popover from '#lib/components/ui/Popover.svelte';
@@ -27,10 +28,12 @@ latest first, then how many times it was opened signed out. Shows nothing until 
 		<ul class="viewers" role="list">
 			{#each people as person (person.id)}
 				<li>
-					<span aria-hidden="true"
-						><Avatar name={person.name} src={person.avatarUrl} size="xs" /></span
+					<PersonLink userId={person.id} name={person.name}>
+						<Avatar name={person.name} src={person.avatarUrl} size="xs" />
+					</PersonLink>
+					<span class="name" title={person.name}
+						><PersonLink userId={person.id} name={person.name} /></span
 					>
-					<span class="name" title={person.name}>{person.name}</span>
 					<time
 						datetime={new Date(person.viewedAt).toISOString()}
 						title={time.long(person.viewedAt, page.data.timeZone)}

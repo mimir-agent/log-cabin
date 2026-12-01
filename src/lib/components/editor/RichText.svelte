@@ -51,6 +51,8 @@
 		 * signed out.
 		 */
 		noteCards?: boolean;
+		/** Shows a mention as text, not a link to a profile. For pages read signed out. */
+		plainMentions?: boolean;
 	};
 
 	const {
@@ -64,7 +66,8 @@
 		tags = false,
 		fileUrl = (path) => path,
 		resources = {},
-		noteCards = true
+		noteCards = true,
+		plainMentions = false
 	}: Props = $props();
 
 	let prose = $state<HTMLElement>();
@@ -196,7 +199,11 @@
 {#snippet render(node: DocNode)}
 	{@const attrs = node.attrs ?? {}}
 	{#if node.type === 'text'}{@render marked(node.text ?? '', node.marks ?? [])}
-	{:else if node.type === 'mention'}<span class="mention">@{attrs.label}</span>
+	{:else if node.type === 'mention'}
+		{#if plainMentions}<span class="mention">@{attrs.label}</span>{:else}<a
+				class="mention"
+				href={resolve('/people/id/[userId]', { userId: String(attrs.id) })}>@{attrs.label}</a
+			>{/if}
 	{:else if node.type === 'teamMention'}
 		<TeamChip id={String(attrs.id)} label={String(attrs.label)} />
 	{:else if node.type === 'relativeTime'}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { IconName } from '#lib/components/ui/icons/campsite-icons.js';
 	import type { NoteTimelineEvent } from '#lib/server/notes/timeline.js';
@@ -28,7 +29,7 @@
 <p class="line">
 	<span class="icon"><Icon name={icons[event.kind]} size={16} /></span>
 	<span class="what">
-		<span class="actor">{event.actorName}</span>
+		<span class="actor"><PersonLink userId={event.actorId} name={event.actorName} /></span>
 		{words}
 		{#if event.kind === 'title'}
 			<span class="name">{event.title || notes.editor.titlePlaceholder}</span>

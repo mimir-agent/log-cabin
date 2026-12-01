@@ -82,7 +82,12 @@ export async function recordNoteReferences(
 }
 
 /** A line of a note's timeline as its reader sees it. */
-export type NoteTimelineEvent = { id: string; createdAt: number; actorName: string } & (
+export type NoteTimelineEvent = {
+	id: string;
+	createdAt: number;
+	actorId: string;
+	actorName: string;
+} & (
 	| { kind: 'project' | 'pinned' | 'unpinned' | 'posted'; project: { id: string; name: string } }
 	| { kind: 'title'; title: string }
 	| { kind: 'referenced'; ref: { type: NoteRefType; id: string; title: string } }
@@ -106,6 +111,7 @@ export async function listNoteEvents(
 			id: e.id,
 			kind: e.kind,
 			createdAt: e.createdAt,
+			actorId: e.actorId,
 			actorName: users.name,
 			title: e.title,
 			projectId: projects.id,
@@ -145,7 +151,12 @@ export async function listNoteEvents(
 		// Ids made in the same millisecond don't sort in order; rowid is the order they were stored.
 		.orderBy(asc(e.createdAt), sql`${e}.rowid`);
 	return rows.map((row): NoteTimelineEvent => {
-		const line = { id: row.id, createdAt: row.createdAt, actorName: row.actorName };
+		const line = {
+			id: row.id,
+			createdAt: row.createdAt,
+			actorId: row.actorId,
+			actorName: row.actorName
+		};
 		const missing = (what: string) =>
 			new Error(`listNoteEvents: ${row.kind} event ${row.id} has no ${what}`);
 		switch (row.kind) {

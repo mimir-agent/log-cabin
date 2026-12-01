@@ -11,6 +11,7 @@
 	import RichText from '#lib/components/editor/RichText.svelte';
 	import Emoji from '#lib/components/posts/Emoji.svelte';
 	import Reactions, { shownReactions } from '#lib/components/posts/Reactions.svelte';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
@@ -150,13 +151,16 @@
 	data-group={group || undefined}
 >
 	{#if showName && !mine}
-		<p class="name">{message.authorName}</p>
+		<p class="name"><PersonLink userId={message.authorId} name={message.authorName} /></p>
 	{/if}
 	<div class="line">
 		{#if group && !mine}
-			<!-- The name is in text above the run, so the face is decoration. -->
-			<span class="face" aria-hidden="true">
-				{#if showAvatar}<Avatar name={message.authorName} size="md" />{/if}
+			<span class="face">
+				{#if showAvatar}
+					<PersonLink userId={message.authorId} name={message.authorName}>
+						<Avatar name={message.authorName} size="md" />
+					</PersonLink>
+				{/if}
 			</span>
 		{/if}
 		<div class="stack">

@@ -9,6 +9,8 @@
 
 	type Props = {
 		title: string;
+		/** The title's content when it is more than text, a person's link. `title` still names the page. */
+		titleContent?: Snippet;
 		/** A back link, breadcrumb or icon before the title. */
 		leading?: Snippet;
 		/** One quiet line beside the title: a count, a description, who can see it. */
@@ -59,6 +61,7 @@
 
 	let {
 		title,
+		titleContent,
 		leading,
 		description,
 		tools,
@@ -101,7 +104,9 @@
 	<div class="middle">
 		{@render leading?.()}
 		<div class="text">
-			<h1 class="title">{title}</h1>
+			<h1 class="title">
+				{#if titleContent}{@render titleContent()}{:else}{title}{/if}
+			</h1>
 			{#if marks}<div class="marks">{@render marks()}</div>{/if}
 			{#if description}
 				<p class="description">{@render description()}</p>

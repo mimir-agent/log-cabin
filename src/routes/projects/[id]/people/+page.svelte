@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import EmptyState from '#lib/components/shell/EmptyState.svelte';
 	import ListRow from '#lib/components/shell/ListRow.svelte';
@@ -32,7 +33,11 @@
 			{#each data.people as person (person.id)}
 				<li>
 					<ListRow>
-						{#snippet leading()}<Avatar name={person.name} />{/snippet}
+						{#snippet leading()}
+							<PersonLink userId={person.id} name={person.name}>
+								<Avatar name={person.name} />
+							</PersonLink>
+						{/snippet}
 						{#snippet description()}{core.roles[person.role]}{/snippet}
 						{#snippet meta()}
 							{#if data.canManage || person.id === data.me}
@@ -42,7 +47,7 @@
 								</form>
 							{/if}
 						{/snippet}
-						{person.name}
+						<PersonLink userId={person.id} name={person.name} />
 					</ListRow>
 				</li>
 			{/each}

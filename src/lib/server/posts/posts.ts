@@ -307,6 +307,7 @@ export async function feed(
 			editedAt: posts.editedAt,
 			lastActivityAt: posts.lastActivityAt,
 			resolvedAt: posts.resolvedAt,
+			authorId: posts.authorId,
 			authorName: users.name,
 			authorAvatarKey: users.avatarKey,
 			projectId: projects.id,

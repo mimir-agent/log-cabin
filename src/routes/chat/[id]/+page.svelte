@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import type { DocNode } from '#lib/editor/doc.js';
 	import Summary from '#lib/components/ai/Summary.svelte';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import CallRow from '#lib/components/chat/CallRow.svelte';
 	import Message, { type Position } from '#lib/components/chat/Message.svelte';
 	import MessageForm from '#lib/components/chat/MessageForm.svelte';
@@ -88,6 +89,7 @@
 
 	const others = $derived(present.filter((id) => id !== data.viewerId).map(nameOf));
 	const otherPeople = $derived(thread.people.filter((p) => p.id !== data.viewerId));
+	const dmPartner = $derived(thread.kind === 'dm' ? otherPeople[0] : undefined);
 	// A group says how many are in it; a direct message says what time it is for the other
 	// person, but only once they've chosen a zone: UTC is the default, so it may not be theirs.
 	const subline = $derived.by(() => {
@@ -314,12 +316,25 @@
 	description={subline || others.length > 0 ? headerLine : undefined}
 >
 	{#snippet leading()}
-		<ThreadAvatar
-			faces={otherPeople.slice(0, 3).map((p) => p.name)}
-			group={thread.kind !== 'dm'}
-			src={thread.pictureUrl}
-			size="md"
-		/>
+		{#snippet face()}
+			<ThreadAvatar
+				faces={otherPeople.slice(0, 3).map((p) => p.name)}
+				group={thread.kind !== 'dm'}
+				src={thread.pictureUrl}
+				size="md"
+			/>
+		{/snippet}
+		{#if dmPartner}
+			<PersonLink userId={dmPartner.id} name={dmPartner.name}>{@render face()}</PersonLink>
+		{:else}
+			{@render face()}
+		{/if}
+	{/snippet}
+	{#snippet titleContent()}
+		{#if dmPartner}<PersonLink
+				userId={dmPartner.id}
+				name={dmPartner.name}
+			/>{:else}{thread.name}{/if}
 	{/snippet}
 	{#snippet actions()}
 		{#if data.calls && !data.calls.live}

@@ -12,6 +12,7 @@ deleting the whole thread.
 	import { DropdownMenu } from 'bits-ui';
 	import CroppingImageInput from '#lib/components/images/CroppingImageInput.svelte';
 	import SettingsField from '#lib/components/settings/SettingsField.svelte';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
@@ -265,8 +266,15 @@ deleting the whole thread.
 				<ul role="list" class="members">
 					{#each thread.people as person (person.id)}
 						<li class="member">
-							<Avatar name={person.name} size="sm" />
-							<span class="name">{person.id === viewerId ? s.people.you : person.name}</span>
+							<PersonLink userId={person.id} name={person.name}>
+								<Avatar name={person.name} size="sm" />
+							</PersonLink>
+							<span class="name">
+								{#if person.id === viewerId}{s.people.you}{:else}<PersonLink
+										userId={person.id}
+										name={person.name}
+									/>{/if}
+							</span>
 							{#if person.id !== viewerId}
 								<form method="POST" action="?/removePerson" use:enhance>
 									<input type="hidden" name="userId" value={person.id} />

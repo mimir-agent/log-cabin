@@ -41,7 +41,15 @@
 		<!-- No custom emoji: their images are for signed-in members, so :name: stays as typed. -->
 		<!-- No titles either: a signed-out reader may see none of what the note mentions. -->
 		<!-- No note cards: they are for members, who may open the notes. -->
-		<RichText doc={data.body} customEmoji={{}} note {fileUrl} resources={{}} noteCards={false} />
+		<RichText
+			doc={data.body}
+			customEmoji={{}}
+			note
+			{fileUrl}
+			resources={{}}
+			noteCards={false}
+			plainMentions
+		/>
 	</article>
 </PublicFrame>
 

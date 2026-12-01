@@ -1,9 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { posts } from '#lib/strings/posts.js';
 
-	type Request = { id: string; name: string; status: 'waiting' | 'replied' | 'dismissed' };
+	type Request = {
+		id: string;
+		userId: string;
+		name: string;
+		status: 'waiting' | 'replied' | 'dismissed';
+	};
 	type Props = {
 		requests: Request[];
 		/** The post's author, who may take a request back. */
@@ -20,7 +26,7 @@
 		<ul role="list">
 			{#each requests as request (request.id)}
 				<li>
-					{request.name}
+					<PersonLink userId={request.userId} name={request.name} />
 					<span class="status" data-status={request.status}>{s.status[request.status]}</span>
 					{#if canWithdraw}
 						<form method="POST" action="?/withdrawFeedback" use:enhance>

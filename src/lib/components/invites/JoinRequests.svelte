@@ -10,6 +10,7 @@ is sent (and the person emailed). Approve all sits above the list when more than
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { slide } from 'svelte/transition';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import FormStatus from '#lib/components/settings/FormStatus.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import EmptyState from '#lib/components/shell/EmptyState.svelte';
@@ -92,9 +93,11 @@ is sent (and the person emailed). Approve all sits above the list when more than
 			<li out:collapse>
 				<ListRow>
 					{#snippet leading()}
-						<Avatar name={request.name} src={request.avatarUrl} size="sm" />
+						<PersonLink userId={request.userId} name={request.name}>
+							<Avatar name={request.name} src={request.avatarUrl} size="sm" />
+						</PersonLink>
 					{/snippet}
-					{request.name}
+					<PersonLink userId={request.userId} name={request.name} />
 					{#snippet description()}
 						{request.userId in denying ? s.denying(request.name) : request.email}
 					{/snippet}

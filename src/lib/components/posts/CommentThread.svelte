@@ -17,7 +17,7 @@
 	import Reactions, { shownReactions } from './Reactions.svelte';
 	import RemindMe from './RemindMe.svelte';
 	import { submitTick } from './tick.js';
-	import PersonHoverCard from '#lib/components/people/PersonHoverCard.svelte';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 
 	type Comment = {
 		id: string;
@@ -128,14 +128,15 @@
 		data-reply={isReply || undefined}
 		data-resolved={c.id === resolvedCommentId || undefined}
 	>
-		<!-- The author's name follows in text, so the avatar is decoration. -->
-		<div class="avatar" aria-hidden="true">
-			<Avatar name={c.authorName} src={c.authorAvatarUrl} size="sm" />
+		<div class="avatar">
+			<PersonLink userId={c.authorId} name={c.authorName}>
+				<Avatar name={c.authorName} src={c.authorAvatarUrl} size="sm" />
+			</PersonLink>
 		</div>
 		<div class="main">
 			<div class="meta">
 				<p class="byline">
-					<span class="author"><PersonHoverCard userId={c.authorId} name={c.authorName} /></span>
+					<span class="author"><PersonLink userId={c.authorId} name={c.authorName} /></span>
 					<time
 						datetime={new Date(c.createdAt).toISOString()}
 						title={time.long(c.createdAt, page.data.timeZone)}

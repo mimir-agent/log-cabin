@@ -10,6 +10,7 @@
 	import RecordingBar from '#lib/components/calls/RecordingBar.svelte';
 	import RecordingsMenu from '#lib/components/calls/RecordingsMenu.svelte';
 	import RecordingList from '#lib/components/calls/RecordingList.svelte';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import Crumb from '#lib/components/shell/Crumb.svelte';
 	import PinButton from '#lib/components/posts/PinButton.svelte';
@@ -98,7 +99,10 @@
 	{#if data.invitations.length > 0 && !data.call.ended}
 		<ul class="invitations" role="list" aria-label={calls.ringing.invited}>
 			{#each data.invitations as invitation (invitation.inviteeId)}
-				<li>{invitation.name} · {calls.ringing.status[invitation.status]}</li>
+				<li>
+					<PersonLink userId={invitation.inviteeId} name={invitation.name} /> · {calls.ringing
+						.status[invitation.status]}
+				</li>
 			{/each}
 		</ul>
 	{/if}
@@ -108,10 +112,22 @@
 	<ul class="people" role="list">
 		{#each people as person (person.id)}
 			<li>
-				<Avatar name={person.name} size="sm" />
-				<span class="name"
-					>{person.id === connection?.participantId ? s.you(person.name) : person.name}</span
-				>
+				{#if person.userId}
+					<PersonLink userId={person.userId} name={person.name}>
+						<Avatar name={person.name} size="sm" />
+					</PersonLink>
+				{:else}
+					<Avatar name={person.name} size="sm" />
+				{/if}
+				<span class="name">
+					{#if person.id === connection?.participantId}
+						{s.you(person.name)}
+					{:else if person.userId}
+						<PersonLink userId={person.userId} name={person.name} />
+					{:else}
+						{person.name}
+					{/if}
+				</span>
 				{#if person.muted}
 					<span class="muted" role="img" aria-label={s.muted}
 						><Icon name="microphone-mute" size={16} /></span

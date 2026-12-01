@@ -18,7 +18,7 @@
 	import RemindMe from '#lib/components/posts/RemindMe.svelte';
 	import CanvasImage from '#lib/components/posts/CanvasImage.svelte';
 	import PollView from '#lib/components/posts/PollView.svelte';
-	import PersonHoverCard from '#lib/components/people/PersonHoverCard.svelte';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import MoveItems from '#lib/components/posts/MoveItems.svelte';
 	import MoveMenu from '#lib/components/posts/MoveMenu.svelte';
 	import PinButton from '#lib/components/posts/PinButton.svelte';
@@ -371,9 +371,10 @@
 			{/if}
 
 			<header class="byline">
-				<Avatar name={post.authorName} src={post.authorAvatarUrl} size="sm" />
-				<span class="author"><PersonHoverCard userId={post.authorId} name={post.authorName} /></span
-				>
+				<PersonLink userId={post.authorId} name={post.authorName}>
+					<Avatar name={post.authorName} src={post.authorAvatarUrl} size="sm" />
+				</PersonLink>
+				<span class="author"><PersonLink userId={post.authorId} name={post.authorName} /></span>
 				<!-- Wide screens name the project in the titlebar; a phone's bar has no room. -->
 				<a class="in" href={resolve('/projects/[id]', { id: post.projectId })}
 					>{posts.feed.inProject(post.project.name)}</a

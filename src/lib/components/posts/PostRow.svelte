@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Avatar from '#lib/components/shell/Avatar.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { feed } from '#lib/server/posts/posts.js';
@@ -28,7 +29,11 @@
 	>
 		<span class="u:visually-hidden">{item.title}</span>
 	</a>
-	<span class="avatar"><Avatar name={item.authorName} src={item.authorAvatarUrl} size="lg" /></span>
+	<span class="avatar">
+		<PersonLink userId={item.authorId} name={item.authorName}>
+			<Avatar name={item.authorName} src={item.authorAvatarUrl} size="lg" />
+		</PersonLink>
+	</span>
 	<div class="body">
 		<h2 class="title">{item.title}</h2>
 		<time class="time" datetime={new Date(item.lastActivityAt).toISOString()}>
@@ -38,7 +43,7 @@
 			{#if item.resolvedAt}
 				<span class="badge" data-tone="resolved">{posts.feed.resolved}</span>
 			{/if}
-			<span class="author">{item.authorName}</span>
+			<span class="author"><PersonLink userId={item.authorId} name={item.authorName} /></span>
 			<span class="preview">{item.bodyText}</span>
 		</p>
 		{#if showProject}
@@ -99,11 +104,13 @@
 		border-radius: inherit;
 	}
 
+	/* Above the row's link, as the project pill is, so the face is its own link. */
 	.avatar {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		align-self: flex-start;
 		margin-block-start: 2px;
-		pointer-events: none;
 	}
 
 	/* Two lines over three columns. The last column holds the time on line 1 and the answers on
@@ -154,7 +161,10 @@
 		line-height: 1.25rem;
 	}
 
+	/* Above the row's link, as the face is. */
 	.author {
+		position: relative;
+		z-index: 1;
 		flex: 0 1 auto;
 		min-inline-size: 0;
 		max-inline-size: 50%;

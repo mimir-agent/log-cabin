@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { pushState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import PersonLink from '#lib/components/people/PersonLink.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import SuedeButton from '#lib/components/ui/SuedeButton.svelte';
@@ -74,7 +75,7 @@
 				<li>
 					{#if canShareWithPeople && share.userId !== viewerId}
 						<form method="POST" action="?/share" class="row" use:enhance>
-							<span>{share.name}</span>
+							<span><PersonLink userId={share.userId} name={share.name} /></span>
 							<input type="hidden" name="userId" value={share.userId} />
 							<select
 								name="permission"
@@ -86,7 +87,11 @@
 							</select>
 						</form>
 					{:else}
-						<span>{share.name} · {s.permission[share.permission]}</span>
+						<span
+							><PersonLink userId={share.userId} name={share.name} /> · {s.permission[
+								share.permission
+							]}</span
+						>
 					{/if}
 					<form method="POST" action="?/unshare" use:enhance>
 						<input type="hidden" name="userId" value={share.userId} />
