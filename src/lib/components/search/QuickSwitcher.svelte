@@ -74,6 +74,16 @@
 		return [...found, ...local];
 	});
 	const recentMatches = $derived(recent.filter((item) => matches(item.title)));
+	const actionMatches = $derived(
+		[
+			{
+				id: 'schedule',
+				href: resolve('/calls/scheduled/new'),
+				title: s.scheduleCall,
+				icon: 'calendar' as const
+			}
+		].filter((action) => typed && matches(action.title))
+	);
 	const people = $derived.by(() => {
 		const found = lists.hits.filter((hit) => hit.kind === 'member');
 		const local = typed
@@ -97,6 +107,7 @@
 			projectMatches[0]?.href ??
 			people[0]?.href ??
 			results[0]?.href ??
+			actionMatches[0]?.href ??
 			(typed ? 'search' : '')
 		);
 	}
@@ -197,6 +208,7 @@
 												icon: kindIcon[hit.kind]
 											}))
 										)}
+										{@render group(s.actions, actionMatches)}
 										{#if q.trim()}
 											<Command.Item
 												value="search"

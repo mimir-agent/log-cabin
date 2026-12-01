@@ -1,6 +1,7 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit';
 import { asc, eq, isNull } from 'drizzle-orm';
 import { getEnv } from '#lib/server/platform.js';
+import { getObjectUrl } from '#lib/server/storage.js';
 import { db, schema } from '#lib/server/db/index.js';
 import { requireMember } from '#lib/server/auth/guard.js';
 import { createScheduledCall } from '#lib/server/calls/scheduled.js';
@@ -14,21 +15,25 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async (event) => {
 	const who = requireMember(event);
 	const env = getEnv();
-	const [projects, threads, people, teams] = await Promise.all([
+	const [projects, threads, people] = await Promise.all([
 		listProjects(env, who, false),
 		listThreads(env, who),
 		db(env)
-			.select({ id: schema.users.id, name: schema.users.name })
+			.select({ id: schema.users.id, name: schema.users.name, avatarKey: schema.users.avatarKey })
 			.from(schema.users)
 			.innerJoin(schema.members, eq(schema.members.userId, schema.users.id))
 			.where(isNull(schema.members.deactivatedAt))
-			.orderBy(asc(schema.users.name)),
-		db(env).select({ id: schema.teams.id, name: schema.teams.name }).from(schema.teams)
+			.orderBy(asc(schema.users.name))
 	]);
 	return {
 		projects: projects.map((p) => ({ id: p.id, name: p.name })),
-		people: people.filter((p) => p.id !== who.user.id),
-		teams,
+		people: people
+			.filter((p) => p.id !== who.user.id)
+			.map((p) => ({
+				id: p.id,
+				name: p.name,
+				src: p.avatarKey ? getObjectUrl(p.avatarKey) : null
+			})),
 		threads: threads.map((t) => ({ id: t.id, name: t.name })),
 		place: event.url.searchParams.get('place')
 	};

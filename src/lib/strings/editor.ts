@@ -191,6 +191,11 @@ export const editor = {
 			hint: 'Link to your room',
 			aliases: ['call', 'room', 'meeting', 'video', 'huddle', 'join']
 		},
+		scheduleCall: {
+			label: 'Schedule a call',
+			hint: 'Pick a time and invite people',
+			aliases: ['schedule', 'calendar', 'meeting', 'invite', 'repeat']
+		},
 		emoji: {
 			label: 'Emoji',
 			hint: 'Search emoji by name',

@@ -7,7 +7,11 @@
 	import type { UpcomingCall } from '#lib/server/calls/scheduled.js';
 	import { schedule as s } from '#lib/strings/schedule.js';
 
-	let { rows, showPlace = true }: { rows: UpcomingCall[]; showPlace?: boolean } = $props();
+	let {
+		rows,
+		scheduleHref,
+		showPlace = true
+	}: { rows: UpcomingCall[]; scheduleHref: string; showPlace?: boolean } = $props();
 
 	const time = (ms: number) =>
 		new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(ms);
@@ -17,9 +21,15 @@
 		);
 </script>
 
-{#if rows.length > 0}
-	<section class="section" aria-label={s.upcoming}>
+<section class="section" aria-label={s.upcoming}>
+	<header class="head">
 		<h2>{s.upcoming}</h2>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves the path -->
+		<a class="schedule" href={scheduleHref}>{s.title}</a>
+	</header>
+	{#if rows.length === 0}
+		<p class="empty">{s.noUpcoming}</p>
+	{:else}
 		<ul class="rows">
 			{#each rows as row (row.id)}
 				<li class="row" data-declined={row.myRsvp === 'no' ? '' : undefined}>
@@ -69,8 +79,8 @@
 				</li>
 			{/each}
 		</ul>
-	</section>
-{/if}
+	{/if}
+</section>
 
 <style>
 	.section {
@@ -83,6 +93,23 @@
 		font-size: 0.9375rem;
 		font-weight: var(--fw-semibold);
 		line-height: 1.375rem;
+	}
+	.head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+	.schedule {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--tap-min);
+		color: var(--hue-accent-subtle-fg);
+		font-size: var(--type-body);
+		text-decoration: none;
+	}
+	.empty {
+		margin: 0;
+		color: var(--hue-z0-muted);
 	}
 	.rows {
 		display: grid;

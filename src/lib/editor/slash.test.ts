@@ -91,6 +91,7 @@ describe('slashItems', () => {
 			'Image or file',
 			'Mention someone',
 			'Call link',
+			'Schedule a call',
 			'Emoji'
 		]);
 	});
@@ -123,6 +124,7 @@ describe('slashItems', () => {
 			'Image or file',
 			'Mention someone',
 			'Call link',
+			'Schedule a call',
 			'Emoji'
 		]);
 	});
@@ -161,7 +163,7 @@ describe('filterSlash', () => {
 	const labels = (query: string) => filterSlash(query, items).map((item) => item.label);
 
 	test('lists every item for an empty query', () => {
-		expect(labels('')).toHaveLength(16);
+		expect(labels('')).toHaveLength(17);
 	});
 
 	test('finds by label, in any case', () => {
@@ -176,7 +178,7 @@ describe('filterSlash', () => {
 		expect(labels('list')).toEqual(['Bulleted list', 'Numbered list', 'Checklist']);
 		expect(labels('image')).toEqual(['Image or file']);
 		expect(labels('mention')).toEqual(['Mention someone']);
-		expect(labels('call')).toEqual(['Call link']);
+		expect(labels('call')).toEqual(['Call link', 'Schedule a call']);
 	});
 
 	test('finds nothing for text no label or alias holds', () => {

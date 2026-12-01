@@ -5,6 +5,8 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { DropdownMenu } from 'bits-ui';
 	import CallsPanel from '#lib/components/calls/CallsPanel.svelte';
+	import CallMenu from '#lib/components/calls/CallMenu.svelte';
+	import UpcomingList from '#lib/components/calls/UpcomingList.svelte';
 	import ComposerRow from '#lib/components/posts/ComposerRow.svelte';
 	import Feed from '#lib/components/posts/Feed.svelte';
 	import FeedPage from '#lib/components/posts/FeedPage.svelte';
@@ -99,9 +101,7 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if data.calls && !data.calls.live}
-			<form method="POST" action="?/startCall">
-				<IconButton type="submit" icon="video-camera" label={calls.place.start} />
-			</form>
+			<CallMenu place="project:{project.id}" />
 		{/if}
 		<Menu align="end">
 			{#snippet trigger({ props })}
@@ -247,6 +247,11 @@
 		/>
 	{/if}
 	{#if data.calls}
+		<UpcomingList
+			rows={data.upcoming}
+			scheduleHref="{resolve('/calls/scheduled/new')}?place=project:{project.id}"
+			showPlace={false}
+		/>
 		<CallsPanel live={data.calls.live} recent={data.calls.recent} />
 	{/if}
 	{#if data.canWrite && data.user}

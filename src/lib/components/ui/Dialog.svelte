@@ -174,12 +174,20 @@
 
 	@media (max-width: 39.99rem) {
 		.dialog[data-sheet] {
-			inset-block: 0;
+			inset-block: var(--visual-top) auto;
 			inline-size: 100vw;
-			block-size: 100dvh;
+			block-size: var(--visual-h);
+			grid-template-rows: auto minmax(0, 1fr) auto;
 			max-block-size: none;
 			margin: 0;
 			border-radius: 0;
+			overflow: hidden;
+		}
+
+		/* The sheet follows what is visible above the soft keyboard; the body scrolls and the
+		   footer stays in view. */
+		.dialog[data-sheet] .body {
+			overflow-y: auto;
 		}
 	}
 

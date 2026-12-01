@@ -1,5 +1,7 @@
 // The menu `/` opens: what it offers, which typed text opens it, and what picking an item does.
 // Nothing here draws; the list is SuggestionList.svelte, driven by slashMenu() in components/editor.
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { findParentNode, type ChainedCommands, type Editor, type Range } from '@tiptap/core';
 import { findSuggestionMatch } from '@tiptap/suggestion';
 import type { IconName } from '../components/ui/icons/campsite-icons';
@@ -128,7 +130,18 @@ export function slashItems(
 			act: (editor: Editor) => editor.chain().focus().insertContent('@').run()
 		},
 		...(room && surface !== 'comment'
-			? [{ ...slash.callLink, icon: 'video-camera' as const, act: callLink }]
+			? [
+					{
+						...slash.callLink,
+						icon: 'video-camera' as const,
+						act: callLink
+					},
+					{
+						...slash.scheduleCall,
+						icon: 'calendar' as const,
+						act: () => goto(resolve('/calls/scheduled/new'))
+					}
+				]
 			: []),
 		...(emoji ? [{ ...slash.emoji, icon: 'face-smile-plus' as const, act: emoji }] : [])
 	];

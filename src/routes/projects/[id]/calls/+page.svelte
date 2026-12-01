@@ -2,8 +2,6 @@
 	import { resolve } from '$app/paths';
 	import CallList from '#lib/components/calls/CallList.svelte';
 	import UpcomingList from '#lib/components/calls/UpcomingList.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
-	import { schedule } from '#lib/strings/schedule.js';
 	import CallsPanel from '#lib/components/calls/CallsPanel.svelte';
 	import IndexColumn from '#lib/components/shell/IndexColumn.svelte';
 	import PageHeader from '#lib/components/shell/PageHeader.svelte';
@@ -29,11 +27,10 @@
 	{#if data.live}
 		<CallsPanel live={data.live} recent={[]} />
 	{/if}
-	<UpcomingList rows={data.upcoming} showPlace={false} />
-	<Button
-		href={`${resolve('/calls/scheduled/new')}?place=project:${data.project.id}`}
-		variant="ghost"
-		size="sm">{schedule.page.schedule}</Button
-	>
+	<UpcomingList
+		rows={data.upcoming}
+		scheduleHref={`${resolve('/calls/scheduled/new')}?place=project:${data.project.id}`}
+		showPlace={false}
+	/>
 	<CallList calls={data.calls} more={data.more} empty={s.empty.project} showPlace={false} />
 </IndexColumn>

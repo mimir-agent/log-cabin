@@ -9,6 +9,7 @@
 	import PageIcon from '#lib/components/shell/PageIcon.svelte';
 	import ViewTabs from '#lib/components/shell/ViewTabs.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { calls } from '#lib/strings/calls.js';
 	import { calcom } from '#lib/strings/calcom.js';
@@ -44,13 +45,21 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if data.enabled}
+			<span class="narrow">
+				<IconButton
+					href={resolve('/calls/scheduled/new')}
+					icon="calendar"
+					label={schedule.page.schedule}
+					size="lg"
+				/>
+			</span>
 			<span class="wide">
 				{#if data.calcom}
 					<Button href={resolve('/settings/calcom')} variant="ghost" size="sm"
 						>{calcom.settings.link}</Button
 					>
 				{/if}
-				<Button href={resolve('/calls/scheduled/new')} variant="ghost" size="sm"
+				<Button href={resolve('/calls/scheduled/new')} variant="secondary" size="sm"
 					>{schedule.page.schedule}</Button
 				>
 				<!-- The personal room's own action starts a call there, or joins the one going on. -->
@@ -85,7 +94,7 @@
 				{/each}
 			</section>
 		{/if}
-		<UpcomingList rows={data.upcoming} />
+		<UpcomingList rows={data.upcoming} scheduleHref={resolve('/calls/scheduled/new')} />
 		{#if data.calls.length === 0}
 			<EmptyState
 				title={s.empty[data.filter]}
@@ -127,6 +136,9 @@
 	}
 
 	@media (min-width: 64rem) {
+		.narrow {
+			display: none;
+		}
 		.page-icon {
 			display: flex;
 			margin-inline-end: 0.375rem;

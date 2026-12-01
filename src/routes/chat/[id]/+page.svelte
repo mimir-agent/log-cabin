@@ -17,12 +17,11 @@
 	import SubTabs from '#lib/components/shell/SubTabs.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import CallMenu from '#lib/components/calls/CallMenu.svelte';
 	import { toast } from '#lib/components/ui/Toast.svelte';
 	import { postAction } from '#lib/forms/submit.js';
 	import { typingIn } from '#lib/keyboard.js';
 	import { sendTyping, subscribe } from '#lib/realtime.js';
-	import { calls } from '#lib/strings/calls.js';
 	import { core } from '#lib/strings/core.js';
 	import { chat } from '#lib/strings/chat.js';
 	import { ai } from '#lib/strings/ai.js';
@@ -338,9 +337,7 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if data.calls && !data.calls.live}
-			<form method="POST" action="?/startCall">
-				<IconButton type="submit" icon="video-camera" label={calls.place.start} />
-			</form>
+			<CallMenu place="thread:{thread.id}" />
 		{/if}
 		<ThreadMenu
 			{thread}

@@ -4,6 +4,8 @@ import type { RecordingStatus } from '../server/db/schema/recordings';
 export const calls = {
 	place: {
 		start: 'Start call',
+		startNow: 'Start now',
+		callMenu: 'Call options',
 		join: 'Join call',
 		live: (names: string[]) =>
 			names.length === 0 ? 'Call in progress' : `Call in progress with ${names.join(', ')}`,

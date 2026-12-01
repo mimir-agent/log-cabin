@@ -4,6 +4,7 @@ import { requireMember } from '#lib/server/auth/guard.js';
 import { startCall } from '#lib/server/calls/calls.js';
 import { channelThreadId } from '#lib/server/chat/channels.js';
 import { placeCalls } from '#lib/server/calls/history.js';
+import { upcomingCalls } from '#lib/server/calls/scheduled.js';
 import {
 	canManageProject,
 	canUpdateProject,
@@ -41,6 +42,7 @@ export const load: PageServerLoad = async (event) => {
 		project,
 		coverUrl: projectCoverUrl(project),
 		calls: await placeCalls(env, who, { kind: 'project', id: project.id }),
+		upcoming: await upcomingCalls(env, who, { kind: 'project', id: project.id }),
 		canJoin: !project.isMember && !project.private && who.member.role !== 'guest',
 		chatThreadId: await channelThreadId(env, who, project.id),
 		canManage: canManageProject(who, project),

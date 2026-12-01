@@ -41,6 +41,8 @@ export const search = {
 		projects: 'Channels',
 		people: 'People',
 		recent: 'Recent',
+		actions: 'Actions',
+		scheduleCall: 'Schedule a call',
 		results: 'Results',
 		searchFor: (q: string) => `Search for “${q}”`
 	}
