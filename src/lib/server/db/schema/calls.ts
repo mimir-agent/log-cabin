@@ -26,7 +26,10 @@ export const calls = sqliteTable('calls', {
 	/** Written from the transcripts of the call's recordings once it ended (migrations/0013_recordings.sql). */
 	title: text('title'),
 	/** JSON CallSummary (recordings/transcripts.ts), written with the title. */
-	summary: text('summary')
+	summary: text('summary'),
+	/** The scheduled call this room is an occurrence of, and which one (migrations/0049_scheduled_calls.sql). */
+	scheduledCallId: text('scheduled_call_id'),
+	scheduledFor: text('scheduled_for')
 });
 
 export const sharePermissions = ['view', 'edit'] as const;

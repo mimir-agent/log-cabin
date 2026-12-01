@@ -4,6 +4,7 @@ import type { JobMessage } from '../events';
 import { notificationHandlers, type Handlers } from '../notifications/handlers';
 import { callHandlers } from '../calls/invitations';
 import { settleRecordedCalls } from '../calls/calls';
+import { openDueCalls, sendReminders } from '../calls/scheduled';
 import { joinRequestHandlers } from '../join-requests';
 import { sendDigests } from '../notifications/digests';
 import { emailUnread } from '../notifications/email';
@@ -67,7 +68,9 @@ async function everyFiveMinutes(env: Env, scheduledTime: number): Promise<void> 
 		deliverFollowUps(env, scheduledTime),
 		emailUnread(env, scheduledTime),
 		clearExpiredStatuses(env, scheduledTime),
-		settleRecordedCalls(env, scheduledTime)
+		settleRecordedCalls(env, scheduledTime),
+		openDueCalls(env, scheduledTime),
+		sendReminders(env, scheduledTime)
 	]);
 }
 

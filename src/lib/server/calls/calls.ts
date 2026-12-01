@@ -119,6 +119,17 @@ export async function startCall(
 ): Promise<string> {
 	if (!sfu.callsEnabled(env)) error(404, strings.errors.disabled);
 	await assertCanSeePlace(env, who, place);
+	return openCall(env, place, who.user.id, now);
+}
+
+/** Opens a live call in the place, or returns the one already live there. No access check. */
+export async function openCall(
+	env: Env,
+	place: CallPlace,
+	startedBy: string,
+	now: number,
+	scheduled?: { scheduledCallId: string; scheduledFor: string }
+): Promise<string> {
 	const live = await liveCall(env, place, now);
 	if (live) return live.id;
 	const id = newId(now);
@@ -129,10 +140,11 @@ export async function startCall(
 			projectId: place.kind === 'project' ? place.id : null,
 			threadId: place.kind === 'thread' ? place.id : null,
 			roomOwnerId: place.kind === 'room' ? place.id : null,
-			startedBy: who.user.id,
-			startedAt: now
+			startedBy,
+			startedAt: now,
+			...scheduled
 		});
-	await startAutoRecording(env, { id, startedBy: who.user.id }, now);
+	await startAutoRecording(env, { id, startedBy }, now);
 	await publish(env, placeTopic(place), { type: 'call' });
 	await announceLive(env);
 	return id;

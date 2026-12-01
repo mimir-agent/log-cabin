@@ -13,6 +13,8 @@
 	import { calls } from '#lib/strings/calls.js';
 	import { calcom } from '#lib/strings/calcom.js';
 	import { core } from '#lib/strings/core.js';
+	import UpcomingList from '#lib/components/calls/UpcomingList.svelte';
+	import { schedule } from '#lib/strings/schedule.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -48,6 +50,9 @@
 						>{calcom.settings.link}</Button
 					>
 				{/if}
+				<Button href={resolve('/calls/scheduled/new')} variant="ghost" size="sm"
+					>{schedule.page.schedule}</Button
+				>
 				<!-- The personal room's own action starts a call there, or joins the one going on. -->
 				<form method="POST" action="{data.roomPath}?/join">
 					<Button type="submit" variant="primary" size="sm">
@@ -80,6 +85,7 @@
 				{/each}
 			</section>
 		{/if}
+		<UpcomingList rows={data.upcoming} />
 		{#if data.calls.length === 0}
 			<EmptyState
 				title={s.empty[data.filter]}

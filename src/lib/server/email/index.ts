@@ -7,7 +7,16 @@ import type { RenderedEmail } from './layout';
  * Every email has both parts: build them with renderEmail. Headers go out only through the
  * cloudflare transport, and only the ones Cloudflare allows (see its Email headers page).
  */
-export type EmailMessage = { to: string; headers?: Record<string, string> } & RenderedEmail;
+/** A file sent with the message; `content` is its text. */
+export type EmailAttachment = { filename: string; type: string; content: string };
+
+export type EmailMessage = {
+	to: string;
+	headers?: Record<string, string>;
+	attachments?: EmailAttachment[];
+} & RenderedEmail;
+
+const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
 /** Cloudflare refused the message in a way that sending it again cannot fix. */
 export class EmailRejected extends Error {
@@ -36,15 +45,20 @@ type Transport = (env: Env, from: string, message: EmailMessage) => Promise<void
 const transports = {
 	// Development: mail lands in dev_mail and shows up at /__mail.
 	log: async (env, from, message) => {
-		await db(env).insert(schema.devMail).values({
-			id: newId(),
-			toAddress: message.to,
-			fromAddress: from,
-			subject: message.subject,
-			textBody: message.text,
-			htmlBody: message.html,
-			createdAt: Date.now()
-		});
+		await db(env)
+			.insert(schema.devMail)
+			.values({
+				id: newId(),
+				toAddress: message.to,
+				fromAddress: from,
+				subject: message.subject,
+				textBody: [
+					message.text,
+					...(message.attachments ?? []).map((a) => `[${a.filename}]\n${a.content}`)
+				].join('\n\n'),
+				htmlBody: message.html,
+				createdAt: Date.now()
+			});
 	},
 	cloudflare: async (env, from, message) => {
 		if (!env.EMAIL) {
@@ -61,7 +75,15 @@ const transports = {
 				html: message.html,
 				text: message.text,
 				...(contact && { replyTo: contact }),
-				...(message.headers && { headers: message.headers })
+				...(message.headers && { headers: message.headers }),
+				...(message.attachments && {
+					attachments: message.attachments.map((a) => ({
+						filename: a.filename,
+						type: a.type,
+						content: a.content,
+						disposition: 'attachment' as const
+					}))
+				})
 			});
 		} catch (cause) {
 			const code = (cause as { code?: unknown }).code;
@@ -85,7 +107,12 @@ const transports = {
 				to: [message.to],
 				subject: message.subject,
 				text: message.text,
-				html: message.html
+				html: message.html,
+				attachments: message.attachments?.map((a) => ({
+					filename: a.filename,
+					content: base64(a.content),
+					content_type: a.type
+				}))
 			}
 		});
 	},
@@ -101,6 +128,11 @@ const transports = {
 				Subject: message.subject,
 				TextBody: message.text,
 				HtmlBody: message.html,
+				Attachments: message.attachments?.map((a) => ({
+					Name: a.filename,
+					Content: base64(a.content),
+					ContentType: a.type
+				})),
 				MessageStream: 'outbound'
 			}
 		});
