@@ -5,6 +5,7 @@ import { notificationHandlers, type Handlers } from '../notifications/handlers';
 import { callHandlers } from '../calls/invitations';
 import { settleRecordedCalls } from '../calls/calls';
 import { openDueCalls, sendReminders } from '../calls/scheduled';
+import { ensureAgendas } from '../calls/agenda';
 import { joinRequestHandlers } from '../join-requests';
 import { sendDigests } from '../notifications/digests';
 import { emailUnread } from '../notifications/email';
@@ -70,7 +71,8 @@ async function everyFiveMinutes(env: Env, scheduledTime: number): Promise<void> 
 		clearExpiredStatuses(env, scheduledTime),
 		settleRecordedCalls(env, scheduledTime),
 		openDueCalls(env, scheduledTime),
-		sendReminders(env, scheduledTime)
+		sendReminders(env, scheduledTime),
+		ensureAgendas(env, scheduledTime)
 	]);
 }
 

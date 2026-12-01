@@ -164,6 +164,19 @@ export const schedule = {
 		no: 'No',
 		note: "Answer with the links above or on the call page. Log Cabin can't see replies sent from your calendar."
 	},
+	agenda: {
+		heading: 'Agenda',
+		madeFor: 'Call page',
+		carried: (date: string) => `Carried over from ${date}`,
+		title: (call: string, date: string) => `${call}, ${date}`,
+		notesHeading: 'Notes from the call',
+		byline: 'A machine wrote this from the recording. Check it before you rely on it.',
+		summaryHeading: 'Summary',
+		nextStepsHeading: 'Next steps',
+		transcript: 'Transcript and recording',
+		link: 'Agenda',
+		open: 'Open the agenda'
+	},
 	errors: {
 		notFound: "We couldn't find that scheduled call.",
 		noTitle: 'Give the call a title.',

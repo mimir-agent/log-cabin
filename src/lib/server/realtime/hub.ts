@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import type { DocNode } from '../../editor/doc';
 import { canSubscribe } from './topics';
 import { fromBase64 } from './comment-marks';
 import {
@@ -99,6 +100,15 @@ export class RealtimeHub extends DurableObject<Env> {
 			const { noteId, commentId, userId } = await request.json<CommentMark>();
 			const unmarked = await this.noteRoom(noteId).unmarkComment(commentId, userId);
 			return Response.json({ unmarked });
+		}
+		if (request.method === 'POST' && url.pathname === '/note/append') {
+			const { noteId, blocks, userId } = await request.json<{
+				noteId: string;
+				blocks: DocNode[];
+				userId: string;
+			}>();
+			const appended = await this.noteRoom(noteId).appendBlocks(blocks, userId);
+			return Response.json({ appended });
 		}
 		return new Response(`RealtimeHub: no route for ${request.method} ${url.pathname}`, {
 			status: 404

@@ -76,14 +76,20 @@ export function occurrencesOf(
 const seriesIds = (env: Env, where: SQL | undefined) =>
 	db(env).select({ id: schema.scheduledCalls.id }).from(schema.scheduledCalls).where(where);
 
-const exceptionsOf = (env: Env, where: SQL | undefined) =>
+export const exceptionsOf = (env: Env, where: SQL | undefined) =>
 	db(env)
 		.select()
 		.from(schema.scheduledCallExceptions)
 		.where(inArray(schema.scheduledCallExceptions.callId, seriesIds(env, where)));
 
+const agendasOf = (env: Env, where: SQL | undefined) =>
+	db(env)
+		.select()
+		.from(schema.scheduledCallAgendas)
+		.where(inArray(schema.scheduledCallAgendas.callId, seriesIds(env, where)));
+
 /** Series that can still have a date: repeating ones, and one-offs from two days ago on. */
-function activeSeries(now: number): SQL {
+export function activeSeries(now: number): SQL {
 	const { scheduledCalls: sc } = schema;
 	const cutoff = new Date(now - 2 * 24 * 60 * minute).toISOString().slice(0, 16);
 	return and(
@@ -262,6 +268,19 @@ async function loadOrganized(env: Env, who: SignedIn, id: string) {
 	return row;
 }
 
+/** The doc already made for a date follows the date when an edit moves it. */
+async function moveAgenda(
+	env: Env,
+	from: { callId: string; recurrenceId: string },
+	to: typeof from
+) {
+	const a = schema.scheduledCallAgendas;
+	await db(env)
+		.update(a)
+		.set(to)
+		.where(and(eq(a.callId, from.callId), eq(a.recurrenceId, from.recurrenceId)));
+}
+
 async function setSequence(env: Env, row: Row, set: Partial<Row>) {
 	await db(env)
 		.update(schema.scheduledCalls)
@@ -327,6 +346,12 @@ export async function updateScheduledCall(
 				.set({ recurrenceId: sql`substr(${ex.recurrenceId}, 1, 11) || ${start.slice(11)}` })
 				.where(eq(ex.callId, id));
 		}
+		const moved = first ? start : `${occurrence.slice(0, 11)}${start.slice(11)}`;
+		await moveAgenda(
+			env,
+			{ callId: id, recurrenceId: occurrence },
+			{ callId: id, recurrenceId: moved }
+		);
 		await setSequence(env, row, {
 			title: change.title.trim(),
 			description: change.description.trim(),
@@ -361,6 +386,11 @@ export async function updateScheduledCall(
 			icsUid: `${newId_}@${new URL(origin).host}`,
 			createdAt: now
 		});
+	await moveAgenda(
+		env,
+		{ callId: id, recurrenceId: occurrence },
+		{ callId: newId_, recurrenceId: change.start }
+	);
 	const people = await db(env).select().from(inv).where(eq(inv.callId, id));
 	await insertInvitees(
 		env,
@@ -583,13 +613,14 @@ export async function upcomingCalls(
 		: visibleScheduled(env, who);
 	const active = and(activeSeries(now), where);
 	const rows = await db(env).select().from(sc).where(active);
-	const [exceptions, opened, people] = await Promise.all([
+	const [exceptions, opened, people, agendas] = await Promise.all([
 		exceptionsOf(env, active),
 		db(env)
 			.select({ id: calls.scheduledCallId, at: calls.scheduledFor })
 			.from(calls)
 			.where(inArray(calls.scheduledCallId, seriesIds(env, active))),
-		invitedNames(env, active)
+		invitedNames(env, active),
+		agendasOf(env, active)
 	]);
 	const places = new Map<string, Awaited<ReturnType<typeof placeLink>>>();
 	const out = [];
@@ -622,6 +653,9 @@ export async function upcomingCalls(
 			organizerId: row.organizerId,
 			invitees: invited.map((p) => ({ id: p.userId, name: p.name })),
 			joinable: now >= next.start - joinLeadMs,
+			agendaNoteId:
+				agendas.find((a) => a.callId === row.id && a.recurrenceId === next.recurrenceId)?.noteId ??
+				null,
 			myRsvp: invited.find((p) => p.userId === who.user.id)?.rsvp ?? null
 		});
 	}
@@ -637,6 +671,7 @@ export async function scheduledCallPage(env: Env, who: SignedIn, id: string, now
 	const dates = occurrencesOf(row, exceptions, now - lookBackMs, now + lookAheadMs, 400)
 		.filter((o) => o.end > now)
 		.slice(0, 40);
+	const agendas = await agendasOf(env, eq(schema.scheduledCalls.id, id));
 	const opened = await db(env)
 		.select({ id: schema.calls.id, at: schema.calls.scheduledFor })
 		.from(schema.calls)
@@ -655,7 +690,8 @@ export async function scheduledCallPage(env: Env, who: SignedIn, id: string, now
 		place,
 		dates: dates.map((o) => ({
 			...o,
-			roomId: opened.find((c) => c.at === o.recurrenceId)?.id ?? null
+			roomId: opened.find((c) => c.at === o.recurrenceId)?.id ?? null,
+			agenda: agendas.find((a) => a.recurrenceId === o.recurrenceId) ?? null
 		})),
 		invitees: await invitedNames(env, eq(schema.scheduledCalls.id, id)),
 		me: who.user.id

@@ -330,6 +330,29 @@ export class NoteRoom {
 		});
 	}
 
+	/** Adds blocks to the end of the live document; false when this instance holds none. */
+	appendBlocks(blocks: DocNode[], userId: string) {
+		return this.inTurn(async () => {
+			if (!holdsNote(this.ctx)) return false;
+			const doc = await this.load();
+			const scratch = new Y.Doc();
+			prosemirrorJSONToYXmlFragment(
+				documentSchema(),
+				{ type: 'doc', content: blocks },
+				scratch.getXmlFragment(bodyField)
+			);
+			const added = scratch
+				.getXmlFragment(bodyField)
+				.toArray()
+				.map((node) => node.clone() as Y.XmlElement | Y.XmlText); // prosemirror content never makes hooks
+			doc.transact(() => doc.getXmlFragment(bodyField).push(added), {
+				socket: null,
+				userId
+			} satisfies UpdateOrigin);
+			return true;
+		});
+	}
+
 	/** Takes a deleted comment's mark off its passage, wherever it is now. */
 	unmarkComment(commentId: string, userId: string) {
 		return this.inTurn(async () => {

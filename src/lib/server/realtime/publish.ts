@@ -1,3 +1,4 @@
+import type { DocNode } from '../../editor/doc';
 import type { CommentMark, CommentPassage } from './note-room';
 
 // The org has one RealtimeHub for topics; each note being edited live has its own.
@@ -9,7 +10,8 @@ export function noteHub(env: Env, noteId: string) {
 	return env.REALTIME.get(env.REALTIME.idFromName(`note:${noteId}`));
 }
 
-type NotePath = '/note/close' | '/note/delete' | '/note/mark-comment' | '/note/unmark-comment';
+type NotePath =
+	'/note/close' | '/note/delete' | '/note/mark-comment' | '/note/unmark-comment' | '/note/append';
 
 async function tellNoteHub(env: Env, noteId: string, path: NotePath, body: object = {}) {
 	const response = await noteHub(env, noteId).fetch(`https://realtime${path}`, {
@@ -25,6 +27,20 @@ async function tellNoteHub(env: Env, noteId: string, path: NotePath, body: objec
 /** Who may see or edit the note changed: its live sockets reconnect and are checked again. */
 export async function closeLiveNote(env: Env, noteId: string): Promise<void> {
 	await tellNoteHub(env, noteId, '/note/close');
+}
+
+/**
+ * Adds blocks to the end of the note's live document, as `userId`'s change. False, changing
+ * nothing, when the hub holds no live document for it: the caller then edits the stored body.
+ */
+export async function appendLiveBlocks(
+	env: Env,
+	noteId: string,
+	blocks: DocNode[],
+	userId: string
+): Promise<boolean> {
+	const response = await tellNoteHub(env, noteId, '/note/append', { blocks, userId });
+	return (await response.json<{ appended: boolean }>()).appended;
 }
 
 /** The note was deleted: close its live sockets and drop its document from the hub and R2. */

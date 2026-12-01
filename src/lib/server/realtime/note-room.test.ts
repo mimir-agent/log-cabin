@@ -721,4 +721,45 @@ describe('a comment made on a passage of the note', () => {
 		).toBe(false);
 		expect(NoteRoom.storedNoteId(w.ctx), 'nothing seeded for the deleted note').toBeUndefined();
 	});
+
+	it('adds blocks to the end of the note for every open tab, and to no deleted note', async () => {
+		const { w, cy, ada, viewer } = await commenting();
+		const notes = {
+			type: 'heading',
+			attrs: { level: 2 },
+			content: [{ type: 'text', text: 'Notes from the call' }]
+		};
+		expect(await w.room().appendBlocks([notes], cy.user.id), 'a held note takes the blocks').toBe(
+			true
+		);
+		await settle(ada, viewer);
+		expect(ada.text()).toContain('Notes from the call');
+		expect(viewer.text()).toContain('Notes from the call');
+
+		await w.room().delete();
+		w.evict();
+		expect(await w.room().appendBlocks([notes], cy.user.id), 'a deleted note takes none').toBe(
+			false
+		);
+	});
+
+	it('adds blocks when the Worker asks the hub, for someone who opens the note later', async () => {
+		const { w, cy, viewer } = await commenting();
+		await viewer.leave();
+		w.evict();
+		const response = await new RealtimeHub(w.ctx, w.env).fetch(
+			new Request('https://realtime/note/append', {
+				method: 'POST',
+				body: JSON.stringify({
+					noteId: w.noteId,
+					userId: cy.user.id,
+					blocks: [{ type: 'paragraph', content: [{ type: 'text', text: 'Appended' }] }]
+				})
+			})
+		);
+		expect(await response.json()).toEqual({ appended: true });
+		const later = await w.tab(w.author);
+		await settle(later);
+		expect(later.text()).toContain('Appended');
+	});
 });

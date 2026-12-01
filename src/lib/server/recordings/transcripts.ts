@@ -5,6 +5,7 @@ import { db, schema } from '../db';
 import type { SignedIn } from '../auth/session';
 import { canSeePlace, type LoadedCall } from '../calls/calls';
 import { canEditCall } from '../calls/shares';
+import { appendCallNotes } from '../calls/agenda';
 import { newId } from '../id';
 import { getOrg } from '../org';
 import { publish } from '../realtime/publish';
@@ -256,6 +257,7 @@ export async function summarizeCallIfDone(env: Env, callId: string, regenerate =
 		.set({ title: title ?? call.title, summary: JSON.stringify(summary) })
 		.where(regenerate ? eq(calls.id, callId) : and(eq(calls.id, callId), isNull(calls.summary)));
 	await publish(env, `call:${callId}`, { type: 'recording' });
+	await appendCallNotes(env, callId);
 }
 
 /** Writes the call's title and summary again from its edited transcript. */

@@ -4,6 +4,7 @@ import { getEnv } from '#lib/server/platform.js';
 import { db, schema } from '#lib/server/db/index.js';
 import { requireMember } from '#lib/server/auth/guard.js';
 import { createScheduledCall } from '#lib/server/calls/scheduled.js';
+import { ensureNextAgenda } from '#lib/server/calls/agenda.js';
 import { listProjects } from '#lib/server/posts/projects.js';
 import { listThreads } from '#lib/server/chat/threads.js';
 import { ruleFromForm, type RepeatForm } from '#lib/recurrence.js';
@@ -77,6 +78,7 @@ export const actions: Actions = {
 			if (isHttpError(e) && e.status === 400) return fail(400, { message: e.body.message });
 			throw e;
 		}
+		await ensureNextAgenda(getEnv(), id, Date.now());
 		redirect(303, `/calls/scheduled/${id}`);
 	}
 };

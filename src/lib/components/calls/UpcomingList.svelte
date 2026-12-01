@@ -35,6 +35,11 @@
 							{#if row.rrule}
 								<span class="repeat"><Icon name="refresh" size={16} label={s.repeats} /></span>
 							{/if}
+							{#if row.agendaNoteId}
+								<a class="agenda" href={resolve('/notes/[id]', { id: row.agendaNoteId })}
+									><Icon name="note-filled" size={16} label={s.agenda.link} /></a
+								>
+							{/if}
 						</p>
 						<p class="meta">
 							{day(row.start)}{row.rrule ? ` · ${s.sentence(row.rrule, row.dtstartLocal)}` : ''}
@@ -159,6 +164,16 @@
 		display: inline-flex;
 		flex: none;
 		color: var(--hue-text-quaternary);
+	}
+	/* Above the title's cover: opens the agenda. */
+	.agenda {
+		position: relative;
+		display: inline-flex;
+		flex: none;
+		color: var(--hue-text-quaternary);
+	}
+	.agenda:hover {
+		color: var(--hue-z0-fg);
 	}
 	.meta {
 		overflow: hidden;

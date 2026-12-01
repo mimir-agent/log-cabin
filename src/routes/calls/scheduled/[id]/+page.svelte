@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/shell/PageHeader.svelte';
 	import IndexColumn from '#lib/components/shell/IndexColumn.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -41,6 +42,12 @@
 							{s.sentence(call.rrule, call.dtstartLocal)} · {s.length(call.durationMin)}
 						</li>
 						<li><Icon name="speech-bubble-plus" size={16} />{call.place.name}</li>
+						{#if next.agenda?.noteId}
+							<li>
+								<Icon name="note-filled" size={16} />
+								<a href={resolve('/notes/[id]', { id: next.agenda.noteId })}>{s.agenda.open}</a>
+							</li>
+						{/if}
 					</ul>
 					<div class="join">
 						{#if open}

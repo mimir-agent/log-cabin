@@ -2,6 +2,7 @@ import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core'
 import { users } from './core';
 import { projects } from './posts';
 import { chatThreads } from './chat';
+import { notes } from './notes';
 
 // Mirrors migrations/0049_scheduled_calls.sql, which also holds the CHECKs.
 
@@ -60,4 +61,18 @@ export const scheduledCallInvitees = sqliteTable(
 		rsvpAt: integer('rsvp_at')
 	},
 	(t) => [primaryKey({ columns: [t.callId, t.userId] })]
+);
+
+// Mirrors migrations/0050_call_agendas.sql.
+export const scheduledCallAgendas = sqliteTable(
+	'scheduled_call_agendas',
+	{
+		callId: text('call_id')
+			.notNull()
+			.references(() => scheduledCalls.id, { onDelete: 'cascade' }),
+		recurrenceId: text('recurrence_id').notNull(),
+		noteId: text('note_id').references(() => notes.id, { onDelete: 'set null' }),
+		notesAddedAt: integer('notes_added_at')
+	},
+	(t) => [primaryKey({ columns: [t.callId, t.recurrenceId] })]
 );
